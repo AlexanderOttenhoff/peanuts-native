@@ -11,6 +11,7 @@
 #include "vka_fd_alias.h"
 #include "../../peanuts/peanuts_memory_probe.h"   // PEANUTS: guest-buffer remap probe (#47)
 #include "vka_tlsig.h"
+#include "vk_android.h"   // PEANUTS: vka_guest_enabled
 #include "vka_auto.h"
 _Static_assert(VKA_DRV_QCOM == VK_DRIVER_ID_QUALCOMM_PROPRIETARY && VKA_DRV_TURNIP == VK_DRIVER_ID_MESA_TURNIP, "vka_auto.h driver IDs");
 
@@ -445,6 +446,9 @@ static int init_once(void) {
 int vka_init(void) {
     if (__atomic_load_n(&g_state, __ATOMIC_ACQUIRE)) return g_state > 0;
     pthread_mutex_lock(&g_init_mu);
+    // PEANUTS: a guest Vulkan game makes its own device. A host one would start the NVN present thread (vka_present_init), which keeps the window from the guest's
+    // surface: the game then finds no queue family that can present and gives vkCreateDevice VK_QUEUE_FAMILY_IGNORED. Startup's pipeline prewarm asks first.
+    if (!g_state && vka_guest_enabled()) { VLOG("host Vulkan device: none, the game draws with its own (DM_GUEST_VULKAN)"); __atomic_store_n(&g_state, -1, __ATOMIC_RELEASE); }
     // With the host's FPCR: the driver compiles at device creation, and the threads it makes here inherit this thread's FPCR (often a game thread's)
     if (!g_state) { uint64_t f = vka_fp_host(NULL); __atomic_store_n(&g_state, init_once() ? 1 : -1, __ATOMIC_RELEASE); vka_fp_back(f); }
     pthread_mutex_unlock(&g_init_mu);
