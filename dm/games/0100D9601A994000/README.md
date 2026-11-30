@@ -6,7 +6,13 @@
 
 ## Status
 
-Provisional (2026-11-30). Packed on the PC from the base game (`v0`, display version `1.0.0`): all three modules rewritten, all 36,338 shaders translated and valid for `spirv-val`. Not on the release list. Runs on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30): language and brightness prompts, the opening movie, title, new adventure, the opening cutscenes and free control on South Beach (walking, camera, map, the first episode event), 59.3 fps almost throughout (GPU busy p50 5-8 ms), AAudio 48 kHz with 2 underruns at the start only, the autosave written and resumed after a relaunch. Background pipelines stay on: the first run drew the opening scenes right, without the green first-run lighting seen on some other Unreal games. No battle was reached. A relaunch reads the pipeline cache and starts without a prepare. The frame rate is the game's own: the profile offers no cap.
+Provisional (2026-11-30). Packed on the PC from the base game (`v0`, display version `1.0.0`): all three modules rewritten, all 36,338 shaders translated and valid for `spirv-val`. Not on the release list. Runs on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30): language and brightness prompts, the opening movie, title, new adventure, the opening cutscenes and free control on South Beach (walking, camera, map, the first episode event), 59.3 fps almost throughout (GPU busy p50 5-8 ms), AAudio 48 kHz with 2 underruns at the start only, the autosave written and resumed after a relaunch. Background pipelines stay on: the first run drew the opening scenes right, without the green first-run lighting seen on some other Unreal games. No battle was reached. A relaunch reads the pipeline cache and starts without a prepare. The profile offers frame rate caps from 20 to 120 fps (see [Frame rate](#frame-rate)).
+
+## Frame rate
+
+Unreal steps the game by the time that passed, so a cap changes the frame rate but not the game speed. The game's config caps it at 30 fps (`t.MaxFPS 30`, `rhi.SyncInterval 2`). The profile offers caps from 20 to 120 fps, 60 by default, 90 and 120 experimental: `fps_target 60` writes both by name, and three rows from the FPSLocker Warehouse config for 1.0.0 set `t.MaxFPS` to the cap, turn `r.VSync` off and set the frame-time budget. The Warehouse config has the `t.MaxFPS` and `r.VSync` addresses swapped; the rows here have them the right way round. On the Thor the three slots read as expected: `t.MaxFPS` held the cap, `r.VSync` went from 1 to 0 and the budget from 33.33 ms to 1000 / cap.
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, from Resume Adventure to a short walk on South Beach. Rendered fps: 20.0 at 20, 30.0 at 30, 39.5 at 40, 44.9 at 45, 59.3 at 60, 84-90 at 90, 85-119 at 120 (about 85-90 on the beach, GPU-bound). Game speed held at every cap: the walk ended at the same spot. The panel ran at 118.5 to 120 Hz, so 90 and 120 were shown.
 
 ## Builds
 
@@ -36,4 +42,5 @@ The survey's Unreal guess: a 64 GB alias region (`mem_reserve 0x1028000000`, `me
 
 - Battles and later areas are not yet run on a device.
 - Not tested: Qualcomm's system driver, a 10-minute session.
+- Game owned runs uncapped with display pacing (`present_interval display`) rather than at the game's own rate: here 84-119 fps instead of 30.
 - The game's engine codec is LZ5 2.0.1 (`LZ5_decompress_safe` in `main`). Cooked packages compressed with it are read by the game itself; the shader split does not need it.

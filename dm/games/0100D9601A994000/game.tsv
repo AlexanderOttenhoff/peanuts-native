@@ -38,3 +38,15 @@ sys_resource	0x5000000
 # the decoded shader code archives: the engine's global shaders and the game's material shaders
 shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
 shader_note	One Piece Odyssey Deluxe Edition shaders (Unreal Engine 4.25 shader code archives, base v0)
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; its config caps it at 30 (t.MaxFPS 30, rhi.SyncInterval 2; AYN Thor log 2026-11-30: written to 60 / 1 by name). Rows of the FPSLocker
+# Warehouse config for 1.0.0 (0100D9601A994000/28ED06F94D767478.yaml) with its t.MaxFPS / r.VSync addresses swapped back: checked offline, t.MaxFPS is main+0x7fa62f0 (slot 0x7fa6300,
+# also the rewriter's UE_CVAR row) and r.VSync main+0x7728410 (slot 0x7728420); the frame-time budget slot 0x7f82cc0 is as the Warehouse has it. 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+# PEANUTS: reviewed memory writes for this exact main (Warehouse-derived, labels corrected); no executable patch
+fpslocker	28ed06f94d767478d154502084fc64b7	target_f32	0x7fa6300	2	0
+fpslocker	28ed06f94d767478d154502084fc64b7	zero_i32	0x7728420	2	0
+fpslocker	28ed06f94d767478d154502084fc64b7	frame_ms2_f32	0x7f82cc0	2	0

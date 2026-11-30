@@ -4439,5 +4439,8 @@ Adds the Android game profile and generated shader tables for One Piece Odyssey 
 | File | Hunks | Change | Marker |
 |---|---|---|---|
 | `dm/games/0100D9601A994000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for One Piece Odyssey Deluxe Edition (`1.0.0`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Frame rate: `fps_target 60`, `present_interval display`, caps 20 to 120 fps and three rows from the FPSLocker Warehouse config for 1.0.0, with its `t.MaxFPS` and `r.VSync` addresses swapped back (checked on the device). Every cap kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30).
 
 Upstream candidate: yes (the game profile).
