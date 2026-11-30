@@ -4431,3 +4431,15 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### DRAGON QUEST XI S (01006C300E9F0000) frame rate caps on Android (2026-11-30)
+
+Caps from 20 to 120 fps on Android with the six FPSLocker Warehouse rows for 1.0.4: `t.MaxFPS` follows the cap, `r.VSync` off, and the four dynamic-resolution time budgets scale with the cap. `fps_target 60` stays. Every cap kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30); the field stayed GPU-bound at 48-49 fps at caps of 60 and above.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/01006C300E9F0000/game.tsv` | 1 | `present_interval display`, `fps_limit 60`, `fps_limit_max 120` and six `fpslocker` rows at the end | `# PEANUTS:` on the lines above |
+| `dm/games/01006C300E9F0000/README.md` | 1 | a Frame rate bullet: the Android caps, the rows and the Thor results | `<!-- PEANUTS -->` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Upstream candidate: no (Android launcher keys and build-bound rows).
