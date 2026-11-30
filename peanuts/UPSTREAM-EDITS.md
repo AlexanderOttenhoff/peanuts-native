@@ -4439,5 +4439,8 @@ Adds the Android game profile and generated shader tables for No More Heroes 3 (
 | File | Hunks | Change | Marker |
 |---|---|---|---|
 | `dm/games/01007C600EB42000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for No More Heroes 3 (`1.1.1`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Frame rate: `fps_target 60`, `present_interval display`, caps 20 to 120 fps and two reviewed rows of our own for 1.1.1 (`t.MaxFPS`, `r.VSync`; the Warehouse has no config for this game). Every cap kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30).
 
 Upstream candidate: yes (the game profile).

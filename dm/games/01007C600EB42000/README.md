@@ -8,9 +8,15 @@
 
 Provisional (2026-11-30). Packed on the PC from update 1.1.1 with both DLC: all three modules rewritten, all 49,869 shaders translated and valid for `spirv-val`. Not on the release list.
 
-AYN Thor (Turnip 27.0.0-R2, 2026-11-30): boots with the memory keys as guessed (footprint up to 2.4 GB), difficulty select, the opening movies (subsdk0 movie decoder) and the playable Deathman prologue at 59.2-59.3 fps (GPU p50 5.3 ms, up to 710 draws a frame) with input, audio (48 kHz, 2 underruns at the start only) and the pause menu; no crash in two runs (about 38 and 12 minutes), warm relaunch prewarms 144 pipelines in 1.6 s with no prepare. The Deathman boss was not beaten, so the 3D game after it is untested, and no save is written before it. The frame rate is the game's own: the profile offers no cap.
+AYN Thor (Turnip 27.0.0-R2, 2026-11-30): boots with the memory keys as guessed (footprint up to 2.4 GB), difficulty select, the opening movies (subsdk0 movie decoder) and the playable Deathman prologue at 59.2-59.3 fps (GPU p50 5.3 ms, up to 710 draws a frame) with input, audio (48 kHz, 2 underruns at the start only) and the pause menu; no crash in two runs (about 38 and 12 minutes), warm relaunch prewarms 144 pipelines in 1.6 s with no prepare. The Deathman boss was not beaten, so the 3D game after it is untested, and no save is written before it. The profile offers frame rate caps from 20 to 120 fps (see [Frame rate](#frame-rate)).
 
 **Background pipelines off** (`recommend any pso_async=off` in `game.tsv`): on a first run with them on, a scene was lit green while the draws whose pipelines were still being made were skipped, and a warm cache drew it right, the same first-run case as other Unreal 4.26 / 4.27 games. A run with the recommendation applied drew the difficulty select right.
+
+## Frame rate
+
+Unreal steps the game by the time that passed, so a cap changes the frame rate but not the game speed. The game holds 30 fps only by `rhi.SyncInterval 2`. The profile offers caps from 20 to 120 fps, 60 by default, 90 and 120 experimental: `fps_target 60` writes `rhi.SyncInterval 1` by name, and two reviewed rows for `main` 1.1.1 set `t.MaxFPS` to the cap and turn `r.VSync` off (the FPSLocker Warehouse has no config for this game; the addresses were found by the rewriter's registration search and checked against this `main`).
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, in a new game up to the Deathman fight. Rendered fps: 20.0 at 20, 29.9 at 30, 39.5 at 40, 45.0 at 45, 59.3 at 60, 90.0 at 90, 118.6 at 120. Game speed held: the opening of the fight followed the same timeline at 20 and at 60 (screenshots every 0.85 s). The panel ran at 118.5 to 120 Hz, so 90 and 120 were shown.
 
 ## Builds
 
@@ -44,7 +50,7 @@ Two DLC, `01007C600EB43006` and `01007C600EB43008` (T-shirts), each a 4-byte dum
 ## Open
 
 - The 3D game after the Deathman prologue: not reached (the boss was not beaten; no save before it).
-- Frame rate caps: `t.MaxFPS` was found for an FPS control, not offered yet.
+- Game owned runs uncapped with display pacing (`present_interval display`) rather than at the game's own rate: here 118.6 fps instead of 30.
 - Not tested: saves, Qualcomm's system driver.
 - SDK 10.4.1: NVN object sizes per docs/reference/nvn-objects.md.
 - Companion: none.
