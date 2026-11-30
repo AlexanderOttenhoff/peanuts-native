@@ -4431,3 +4431,13 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### Master Detective Archives: RAIN CODE (0100149019460000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for Master Detective Archives: RAIN CODE (1.4.0, `v458752`), Unreal Engine 4 (IoStore) on SDK 14.3.0. Provisional: packed on the PC (shaders inline in the cooked IoStore packages, Oodle, decoded by the split with the ooz worker), played on an AYN Thor (Turnip 27.0.0-R2) through the prologue with `recommend any pso_async=off`.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100149019460000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Master Detective Archives: RAIN CODE (`1.4.0`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+
+Upstream candidate: yes (the game profile).
