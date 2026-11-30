@@ -1054,7 +1054,8 @@ public final class PackService extends Service {
                     }
                     // PEANUTS end
                 }
-                if (selected != null && selected.isEmpty()) return "the profile's " + ShaderLibs.SELECTED + " names none of the shaders of its shader_map.tsv";
+                // PEANUTS: an all-run-time profile's first pass (RuntimeShaderMap.allRuntime): every key validated absent, an empty library (vk_android_delta.py package_keys), then the capture
+                if (selected != null && selected.isEmpty() && !(absent != null && allRuntime(j))) return "the profile's " + ShaderLibs.SELECTED + " names none of the shaders of its shader_map.tsv";
                 // a split that kept the code of another selection (DM_SPLIT_SELECTED below; an older app's set): split again
                 if (!splitHolds(split, selected)) {
                     if (checking) return "the split holds another selection";   // PEANUTS: the check changes nothing of the job (checkKept)
@@ -1399,6 +1400,16 @@ public final class PackService extends Service {
                 + " differs). The dump may be incomplete or modified: dump the game again, then Retry";
     }
 
+    // PEANUTS begin: a profile whose every shader is a GLSLC run-time capture (RuntimeShaderMap.allRuntime); false when its map does not read
+    private boolean allRuntime(Job j) {
+        try {
+            return dev.peanuts.build.RuntimeShaderMap.allRuntime(new File(PackNative.repo(), "dm/games/" + j.titleId() + "/shader_map.tsv"));
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+    // PEANUTS end
+
     // PEANUTS begin: a split that read no shader
     /** null when the split's map has a shader, or the profile says the game has none (ShaderLibs.noNvnShaders); else why the job stops, with the split taken away so
      *  that a Retry (or the next app version) splits again */
@@ -1406,6 +1417,7 @@ public final class PackService extends Service {
         if (engine.simulated()) return null;
         try {
             if (!ShaderLibs.mapKeys(new File(split, "shader_map.tsv")).isEmpty() || ShaderLibs.noNvnShaders(new File(PackNative.repo(), "dm/games/" + j.titleId()))) return null;
+            if (allRuntime(j)) return null;   // every shader of the profile is a run-time capture: none in the game files before Build's capture boot (RuntimeShaders)
         } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
             return null;   // the split's map does not read: splitMatchesProfile says so
         }

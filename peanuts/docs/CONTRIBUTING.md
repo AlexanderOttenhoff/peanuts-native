@@ -176,6 +176,10 @@ black panels or missing text, not a crash. The fix is the automated run-time sha
 (`dev.peanuts.build.RuntimeShaders`): it starts the game once after Prepare with capture enabled, lets it run long
 enough to compile those shaders itself, grabs the outputs, and resumes the split/translate job with them included.
 If you hit this symptom on a new title, look for it before assuming the pack is broken.
+A title whose shaders are *all* compiled at boot (The Binding of Isaac: Afterbirth+, 43) works the same way: the first
+pass packs an empty library (its game files hold no shader; only a map of nothing but `/glslc_capture/` rows allows
+that), the capture boot collects them, and the second pass builds the full library
+(`docs/reference/shaders.md`, "Built-in shaders compiled with the game's own GLSLC").
 
 ## Fixing a bug
 

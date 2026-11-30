@@ -910,7 +910,7 @@ absent = set()
 if absent_file := os.environ.get('DMSH_VK_ABSENT_FILE'):
     with open(absent_file, encoding='utf-8') as f:
         absent = set(f.read().splitlines())
-keys = delta.package_keys(want, loc, PAIRS, absent, NS['build_keys'])
+keys = delta.package_keys(want, loc, PAIRS, absent, NS['build_keys'], {k for k, s in pc_of.items() if s.startswith('/glslc_capture/')})   # PEANUTS: the run-time keys (package_keys)
 NJ = int(os.environ.get('J', '8')); BATCH = max(1, int(os.environ.get('DMSH_VK_BATCH', '64')))
 STAGE_OF = {k: loc[k][0][:2] for k in keys}   # the package file's name gives the stage (dmsh_build.py job_for)
 ORDER = [k for k in keys if STAGE_OF[k] != 'vs'] + [k for k in keys if STAGE_OF[k] == 'vs']   # pixel shaders first: their inputs pad their vertex shaders' outputs
