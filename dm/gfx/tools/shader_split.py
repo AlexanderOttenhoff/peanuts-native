@@ -50,6 +50,7 @@
 #       Mac host), each a VNVN record with one code area and control section (frostbite.py), see frostbite_jobs and frostbite_shaders
 #   · PDAT (the engine with the namespace phx, Kirby Air Riders): flatbuffer records tagged PMAP, zstd frames in the .dat archives, each holding a program's control sections and code areas, see pdat_jobs and pdat_shaders
 #   · Unreal Engine 3 (Batman: Arkham Knight): shader records in its global shader cache (BMSG) and in the packages (the combined shader cache), whose compressed chunks are Oodle blocks decoded by the game's own decoder in the Mac host, see ue3_body and ue3_shaders
+#   - YCD (Yacht Club Games, Mina the Hollower): {control length, code length, control section, code area} members of the .pak.yc member tables, paired by the shader.db member, see ycd.py and ycd_shaders   PEANUTS
 # Code area: 0x30 header + (graphics) 0x50 SPH + instructions; header magic 0x12345678 for graphics, 0x12345679 for compute. The control section starts with 0x98761234, +0x704 = code area length,
 #   +0x700 = start of the c1 constant segment within the code area; for compute +0x748 thread group xyz (u32 ×3), +0x754 shared memory bytes (checked one by one against PC reflection on D2R's 22 compute shaders).
 # Stage: BNSH uses the stage slot; BAHS uses bits 10..13 of SPH word 0 (1 vertex 2 hull 3 domain 4 geometry 5 pixel), and a compute header means compute.
@@ -3769,6 +3770,49 @@ def ea_big_shaders(path, rel, found, entries):
                 f.seek(off); ea_blob(f.read(n), f'/{rel}/{nm}', found, 1)
 # PEANUTS end
 
+# PEANUTS begin: Yacht Club Games' YCD containers (ycd.py): Mina the Hollower keeps its 114 shaders as members of shaders.pak.yc, each {u32 control length, u32 code length,
+# control section, code area} with no BNSH or GLSLC wrapper, and names its programs (vertex variant, pixel variant) in the shaders/shader.db member of the same archive.
+# A .pak.yc is read by its member table: shader members are taken whole (checked like any section, the stage from the SPH and from the name), shader.db gives the pairs, and
+# every other member is scanned as a loose file would be. A file that starts with YCD but is no member table (the engine's sound banks and controller maps) goes on to the other readers
+YCD_STAGE = {'.vert.bin': 'vs', '.frag.bin': 'ps', '.comp.bin': 'cs', '.geom.bin': 'gs', '.tesc.bin': 'hs', '.tese.bin': 'ds'}
+
+def ycd_pak_table(path):
+    """The members of a RomFS file that really is a YCD member table (ycd.pak_entries), else None"""
+    import ycd
+    try:
+        size = os.path.getsize(path)
+        with open(path, 'rb') as f:
+            _, end = ycd.header(f.read(0x48), size); f.seek(0)
+            return ycd.pak_entries(f.read(end), size)
+    except (ycd.Error, OSError, struct.error, IndexError): return None
+
+def ycd_shaders(path, rel, found, entries):
+    """The shaders of a .pak.yc (ycd_pak_table) → the (vertex key, pixel key) pairs its shader.db names"""
+    import ycd
+    keys, progs = {}, []
+    with open(path, 'rb') as f:
+        for nm, off, n in entries:
+            f.seek(off); m = f.read(n); label = f'/{rel}#YCD/{nm}'
+            want = next((st for ext, st in YCD_STAGE.items() if nm.endswith(ext)), None)
+            sec = ycd.shader_member(m) if want else None
+            if sec:
+                ctl, code = sec; st = glslc_stage(ctl, code)
+                why = 'not an NVN shader' if st is None else f'the SPH stage {st} does not match the name' if st != want else check(label, st, ctl, code)
+                if why: print(f'[RED] {label}: {why}; left out', flush=True); continue
+                found.append((label, st, ctl, code)); keys[nm] = skey(ctl, code)
+            elif nm.endswith('/shader.db'):
+                try: progs += [(p, posixpath.dirname(nm), v, ps) for p, v, ps in ycd.db_programs(m)]
+                except ycd.Error as e: print(f'[RED] {label}: {e}; its programs give no pairs', flush=True)
+            else: scan_blob(m, label, found)   # every other member, as a loose file is scanned
+    pairs = set()
+    for p, d, v, ps in progs:
+        vk, pk = keys.get(f'{d}/{v}.vert.bin'), keys.get(f'{d}/{ps}.frag.bin')
+        if vk and pk: pairs.add((vk, pk))
+    lone = {k for nm, k in keys.items() if nm.endswith('.vert.bin')} - {v for v, _ in pairs}
+    if lone: print(f'[RED] /{rel}: {len(lone)} vertex shader(s) in no shader.db program, unpaired', flush=True)
+    return pairs
+# PEANUTS end
+
 UE_TAG ={'SV': 'vs', 'SH': 'hs', 'SD': 'ds', 'SG': 'gs', 'SP': 'ps', 'SC': 'cs'}
 def main_imports(img):   # the names main imports (its dynamic symbols)
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools')); import nso_syms
@@ -4069,6 +4113,9 @@ def scan_file_in(args):
                 if '.fx' in entry[0] or '/shaders/' in entry[0] or entry[0].endswith(('.vs.bin', '.ps.bin', '.fs.bin')):
                     found += phyre_shaders(vbf.read(f, entry), f'/{rel}/{entry[0]}')
         return rel, uniq_keys(found), var_pairs(found), trees
+    if head[:4] == b'YCD\0' and (yc_t := ycd_pak_table(path)) is not None:   # PEANUTS: a Yacht Club Games .pak.yc (ycd_shaders): its members, and the pairs its shader.db names
+        pr = ycd_shaders(path, rel, found, yc_t)
+        return rel, uniq_keys(found), var_pairs(found) | pr, trees
     if head[:4] == b'BIG4' and (ea_t := ea_big4_table(path)) is not None:   # PEANUTS: an EA BIG4 archive (ea_big_shaders): its table and the members that can hold shaders, not the whole file; a file that only starts with BIG4 goes on
         import eabig
         try: ea_big_shaders(path, rel, found, ea_t)
