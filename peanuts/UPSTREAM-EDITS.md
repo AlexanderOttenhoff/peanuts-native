@@ -4431,3 +4431,13 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### No More Heroes 3 (01007C600EB42000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for No More Heroes 3 (1.1.1, `v262144`), Unreal Engine 4.26 / 4.27 on SDK 10.4.1. Provisional: packed on the PC (Unreal shader code archives, LZ4, decoded by the split with `DM_UE_DECODE`), played on an AYN Thor (Turnip 27.0.0-R2) through the prologue with `recommend any pso_async=off`.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/01007C600EB42000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for No More Heroes 3 (`1.1.1`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+
+Upstream candidate: yes (the game profile).
