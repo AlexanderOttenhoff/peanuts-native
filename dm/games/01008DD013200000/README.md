@@ -8,7 +8,13 @@ Moon Studios' *Ori and the Will of the Wisps* (Unity 2018.4.24f1 IL2CPP, Wwise; 
 
 Provisional (2026-11-30). Packed on the PC from update 1.2.1: all three modules rewritten, all 52,638 shaders translated and valid for `spirv-val`.
 
-Played on an AYN Thor (Adreno 740, Turnip 27.0.0-R2), 2026-11-30, about 8 minutes: the title, Start Game, a save slot, Normal mode, the opening scene, then Ori in play from the log into Swallow's Nest and on through the forest. The first cold start prepares 26,600 programs in 138 s before the game starts; a relaunch reads the pipeline cache and starts without a prepare. Audio (the game's own AudioOut) at 48 kHz with 2 underruns at the start only, no crash. Frame rate: 59.3 fps at the log and the title, **36-45 fps in the Swallow's Nest forest** (about 900 draws a frame): the Vulkan replay's CPU recording takes about 26 ms a frame while the GPU is busy 8.8 ms, so the host is the limit there, not the profile. The frame rate is the game's own: the profile offers no cap. Not on the release list.
+Played on an AYN Thor (Adreno 740, Turnip 27.0.0-R2), 2026-11-30, about 8 minutes: the title, Start Game, a save slot, Normal mode, the opening scene, then Ori in play from the log into Swallow's Nest and on through the forest. The first cold start prepares 26,600 programs in 138 s before the game starts; a relaunch reads the pipeline cache and starts without a prepare. Audio (the game's own AudioOut) at 48 kHz with 2 underruns at the start only, no crash. Frame rate: 59.3 fps at the log and the title, **36-45 fps in the Swallow's Nest forest** (about 900 draws a frame): the Vulkan replay's CPU recording takes about 26 ms a frame while the GPU is busy 8.8 ms, so the host is the limit there, not the profile. The profile offers frame rate caps from 30 to 120 fps (see [Frame rate](#frame-rate)). Not on the release list.
+
+## Frame rate
+
+Unity steps the game by the time that passed (a fixed loop plus delta time; this `main` has the 120 fps path of the Xbox Series build). The profile paces the display (`present_interval display`) and offers caps from 30 to 120 fps, 60 by default, 90 and 120 experimental. A 30 cap steadies the forest, where the Thor holds 36-45 fps.
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, in a new game with a short walk from the start on the log. Rendered fps: 20.0 at 20, 29.9 at 30, 59.3 at 60, 90-119 at 120; 40, 45 and 90 were not run. Game speed held at 30, 60 and 120: Ori walked the same distance. At 20 Ori walked about half the distance, so 20 is not offered (`fps_limit_min 30`). Loading follows the frame rate: from launch to the title took about 5 times as long at 30 and 7 times at 20. The panel ran at 118.5 to 120 Hz, so 90 and 120 were shown.
 
 ## Builds
 
@@ -40,4 +46,5 @@ The survey's guess, as the other Unity 2017.4 games without virtual address memo
 
 - The frame rate in the forest (36-45 fps): the replay's CPU recording per draw (about 29 us), a host matter.
 - Not tested: saves (no save point reached in the prologue), movie playback (`subsdk0`), whether the prologue used a tessellated draw, Qualcomm's system driver, a 10-minute session.
+- Game owned runs uncapped with display pacing (`present_interval display`) rather than at the game's own rate: here 87-119 fps.
 - Companion: none.

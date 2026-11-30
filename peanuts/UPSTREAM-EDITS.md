@@ -4439,5 +4439,8 @@ Adds the Android game profile and generated shader tables for Ori and the Will o
 | File | Hunks | Change | Marker |
 |---|---|---|---|
 | `dm/games/01008DD013200000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Ori and the Will of the Wisps (`1.2.1`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Frame rate: `present_interval display`, caps 30 to 120 fps (`fps_limit 60`, `fps_limit_max 120`, `fps_limit_min 30`). 30 to 120 kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30); 20 ran slow.
 
 Upstream candidate: yes (the game profile).
