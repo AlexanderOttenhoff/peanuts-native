@@ -6,7 +6,13 @@
 
 ## Status
 
-Provisional (2026-11-30). Packed on the PC from update `v1048576` with its 27 add-ons: both modules rewritten, all 523 shaders translated and valid for `spirv-val`. On the AYN Thor (Turnip) it boots, runs at 59 fps with CRIWARE audio and reports all 27 add-ons. Since the host fix for programs with no vertex shader (below) it draws: the title screen (it shows version 1.46), the EULA, the story opening cutscene and the tutorial match are played with input: 59 fps in the menus, 54-55 fps in the 3D match (GPU about 17.5 ms), footprint about 1.8 GB, audio with 2 underruns at the start only, no crash. A relaunch reads the pipeline cache and makes no pipeline on the frame path. The frame rate is the game's own: the profile offers no cap. Not on the release list.
+Provisional (2026-11-30). Packed on the PC from update `v1048576` with its 27 add-ons: both modules rewritten, all 523 shaders translated and valid for `spirv-val`. On the AYN Thor (Turnip) it boots, runs at 59 fps with CRIWARE audio and reports all 27 add-ons. Since the host fix for programs with no vertex shader (below) it draws: the title screen (it shows version 1.46), the EULA, the story opening cutscene and the tutorial match are played with input: 59 fps in the menus, 54-55 fps in the 3D match (GPU about 17.5 ms), footprint about 1.8 GB, audio with 2 underruns at the start only, no crash. A relaunch reads the pipeline cache and makes no pipeline on the frame path. The profile offers frame rate caps up to 60 fps (see [Frame rate](#frame-rate)). Not on the release list.
+
+## Frame rate
+
+The game steps by the measured time between presents, in 60ths of a second, at least its own mode's step (1, 2 or 3 for its 60, 30 and 20 fps modes) and at most 5. So a cap from 20 to 60 should keep game speed, and above 60 it runs fast. The profile offers caps up to 60 fps (`fps_limit 60`, 60 by default) and leaves the present interval to the game: it asks for interval 2 in its 30 fps scenes, where display pacing would double its speed.
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, through the story opening to a short dribble in the tutorial match. At 60: 48-51 fps in the cutscenes and 29.6 in the match, which runs the game's own 30 fps mode at every cap. A 90 cap and Game owned gave the same as 60, and the dribble ended at the same spot. At 20 and 30 the rendered rate held (19.8 and 29.9 fps), but a stick choice in a cutscene did not take the scripted input, so the runs never reached play: game speed at 20 and 30 is not measured. 40 and 45 were not run.
 
 ## Builds
 
@@ -41,4 +47,5 @@ The NPDM declares no system resource, so the game runs without virtual address m
 - SDK 9.3.0: NVN object sizes per docs/reference/nvn-objects.md.
 - Online (Pia / NEX) is untested and out of scope.
 - Not tested: saves across a relaunch, play past the tutorial match, Qualcomm's system driver, a 10-minute session.
+- Game speed at the 20 and 30 fps caps (see [Frame rate](#frame-rate)).
 - Companion: none.

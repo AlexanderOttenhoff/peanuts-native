@@ -41,3 +41,9 @@ sys_resource	0x0
 # ---- Shader split ----
 shader_groups	/ui/=ui /mdl/=mdl /binary/=binary /Graphics/=graphics /mot/=mot /tcm/=tcm /Sound/=sound /PostEffect/=posteffect /Font/=font /audience/=audience /AI/=ai /movie/=movie /subtitle/=subtitle /script/=script /2dbg/=2dbg /tam_sys/=tamsys /FxED/=fxed /string/=string
 shader_note	Captain Tsubasa: Rise of New Champions shaders (Tamsoft engine, update v1048576)
+# ---- Frame rate ----
+# PEANUTS: tam_sys steps by the measured time between presents in 60ths (main+0xd00310), floored at its mode's frames (60/30/20 fps mode: 1/2/3, main+0xd003c0)
+# and capped at 5 (main+0x3607f0): a frame limit of 20-60 keeps game speed; above 60 the floor of 1 runs it fast. present_interval stays game: the game asks for
+# interval 2 in its 30 fps scenes (main+0xf9abe4), where display pacing would double its speed. FPSLocker Warehouse / emulator archive: no entry; PC has
+# 30/60/unlimited. Measured (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): 60 kept game speed; 20 and 30 not measured (a scripted stick choice did not register).
+fps_limit	60

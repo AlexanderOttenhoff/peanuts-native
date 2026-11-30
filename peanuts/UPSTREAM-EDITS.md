@@ -4453,5 +4453,8 @@ Adds the Android game profile and generated shader tables for Captain Tsubasa: R
 | File | Hunks | Change | Marker |
 |---|---|---|---|
 | `dm/games/0100EAE010560000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Captain Tsubasa: Rise of New Champions (`v1048576`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Frame rate: `fps_limit 60` (caps up to 60, the game keeps its own present interval). 60 kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30); 20 and 30 not measured.
 
 Upstream candidate: yes (the game profile).
