@@ -44,3 +44,14 @@ shader_note	Europa shaders (Unreal Engine 4 pak, update 1.4.0)
 # left the level's lighting bright green and white for the whole level (from the intro's island scene on; 1211 draws skipped), right on every later run;
 # a cold run with DM_VK_PSO_ASYNC=0 drew it right from the start (first-run stalls of up to 3.4 s instead). README.md, Status
 recommend	any	pso_async=off
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; the game's config holds 30 with rhi.SyncInterval 2 and leaves t.MaxFPS 0 (AYN Thor log 2026-11-30). fps_target writes rhi.SyncInterval 1 by name
+# (ue_cvar.py, any build); on 1.4.0 the FPSLocker Warehouse rows (0100C8E01DD16000/3F2E96A4396944A1.yaml) take over: t.MaxFPS follows the cap, r.VSync off, as DRAGON QUEST III HD-2D.
+# Both addresses checked offline as the +0x10 value slots of t.MaxFPS (main+0x5ff83f8) and r.VSync (main+0x57f8eb8). 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+# PEANUTS: reviewed FPSLocker Warehouse v4 memory writes for this exact main; no executable patch
+fpslocker	3f2e96a4396944a1c60d83e9127e4b6e	target_f32	0x5ff8408	2	0
+fpslocker	3f2e96a4396944a1c60d83e9127e4b6e	zero_i32	0x57f8ec8	2	0

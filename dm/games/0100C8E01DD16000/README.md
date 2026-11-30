@@ -8,9 +8,15 @@
 
 Provisional (2026-11-30). Packed on the PC from update 1.4.0: all three modules rewritten, all 11,537 shaders translated and valid for `spirv-val`.
 
-Played on an AYN Thor (Adreno 740, Turnip 27.0.0-R2), 2026-11-30: title, New Game, the intro and the first canyon in play (walking, the camera, jumping) at 59.3 fps (frame time p50 16.8 ms, p95 21.7 ms, GPU 9-10 ms); footprint peak 3.6 GB; audio at 48 kHz with 2 underruns at the start only; the save persists (Continue resumes it after a relaunch); no crash in 4 runs. A relaunch reads the pipeline cache and starts without a prepare. The frame rate is the game's own: the profile offers no cap. Not on the release list.
+Played on an AYN Thor (Adreno 740, Turnip 27.0.0-R2), 2026-11-30: title, New Game, the intro and the first canyon in play (walking, the camera, jumping) at 59.3 fps (frame time p50 16.8 ms, p95 21.7 ms, GPU 9-10 ms); footprint peak 3.6 GB; audio at 48 kHz with 2 underruns at the start only; the save persists (Continue resumes it after a relaunch); no crash in 4 runs. A relaunch reads the pipeline cache and starts without a prepare. The profile offers frame rate caps from 20 to 120 fps (see [Frame rate](#frame-rate)). Not on the release list.
 
 **Background pipelines off** (`recommend any pso_async=off` in `game.tsv`): on a first run with them on, the draws skipped while their pipelines were made left the lighting bright green and white for the whole level, from the intro's island scene on; every later run (pipelines cached) drew it right, and a cold run with `DM_VK_PSO_ASYNC=0` drew it right from the start, at the cost of first-run stalls of up to 3.4 s. Most likely a one-time capture (sky light or reflection capture) drawn while its pipelines were missing; not confirmed.
+
+## Frame rate
+
+Unreal steps the game by the time that passed, so a cap changes the frame rate but not the game speed. The game's config holds 30 fps with `rhi.SyncInterval 2`. The profile offers caps from 20 to 120 fps, 60 by default, 90 and 120 experimental: `fps_target 60` writes `rhi.SyncInterval 1` by name, and on 1.4.0 the FPSLocker Warehouse rows set `t.MaxFPS` to the cap and turn `r.VSync` off (both addresses checked against this `main`).
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, from Continue through the intro cinematic to a short walk at the gravestone. Rendered fps: 19.8 at 20, 29.9 at 30, 39.5 at 40, 44.9 at 45, 59.3 at 60, 87-90 at 90, 89-119 at 120. Game speed held at every cap: the cinematic took the same time (within the 3-4 s of the check) and the walk ended at the same spot. The panel ran at 118.5 to 120 Hz, so 90 and 120 were shown.
 
 ## Builds
 
@@ -40,6 +46,6 @@ The survey's guess for Unreal: the NPDM declares 80 MB of system resource, and `
 ## Open
 
 - A first-run prewarm seed would let Background pipelines stay on (the green lighting comes from draws skipped while their pipelines are made).
-- Frame rate caps: `t.MaxFPS` was found for an FPS control, not offered yet.
+- Game owned runs uncapped with display pacing (`present_interval display`) rather than at the game's own rate: here 75-88 fps instead of 30.
 - Not tested: movies, play past the first canyon, Qualcomm's system driver, a 10-minute session.
 - Companion: none.
