@@ -4431,3 +4431,17 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+## A program with no vertex shader leaves the vertex stage bound (2026-11-30)
+
+Captain Tsubasa: Rise of New Champions (Tamsoft, SDK 9.3.0) drew nothing on Android: nn::gfx binds its one-stage programs (a vertex-only and a pixel-only one per BNSH, made without separation) with all graphics stage bits (0x1f), and the replay gave the vertex stage to the pixel program. On Maxwell the vertex stage cannot be disabled, so the vertex shader bound before stays: `vka_state_op` now leaves it when the new program is known to have no vertex shader (docs/reference/rendering.md, "A program with no vertex shader leaves the vertex stage bound"). Every game; programs with a vertex shader bind as before.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/gfx/vk_android/vka_draw.c` | 4 | include `vka_bindprog.h`; `prog_ps` (the serial cache lookup, taken out of `resolve`) with a forward declaration; `OP_BIND_PROGRAM` replaces the stages of `vka_bindprog_mask` | `PEANUTS` on each hunk |
+| `dm/gfx/vk_android/vka_bindprog.h` | new | `vka_bindprog_mask`: the graphics stages a bind replaces | `PEANUTS` header |
+| `dm/host/tests/t_android_bindprog.c` | new | the mask cases and the Tsubasa / Dread bind sequences | `PEANUTS` header |
+| `dm/host/tests/Makefile` | 2 | `t_android_bindprog` in `run` | `# PEANUTS:` |
+| `docs/reference/rendering.md`, `docs/agents/symptoms.md` | 1 each | the section and its symptom line | docs |
+
+Not in the shader chain: no library rebuild. Upstream candidate: yes (a replay semantics fix for any nn::gfx game with one-stage shaders made without separation).

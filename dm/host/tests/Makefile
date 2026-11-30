@@ -109,6 +109,8 @@ run: $(B)/t_language $(B)/t_motion $(B)/t_heap_size $(B)/t_touch $(B)/t_gesture 
 	$(B)/t_android_sampfilter
 # PEANUTS: bounded draw ranges
 	$(B)/t_android_draw_range
+# PEANUTS: the stages a BindProgram record replaces (a program with no vertex shader leaves the vertex stage bound)
+	$(B)/t_android_bindprog
 # PEANUTS: coalesced inline uniform buffer updates
 	$(B)/t_android_ubdefer
 	$(B)/t_android_place
@@ -551,6 +553,10 @@ $(B)/t_android_sampfilter: t_android_sampfilter.c $(VKA)/vka_sampfilter.h ../../
 # PEANUTS: bounded draw ranges
 run: $(B)/t_android_draw_range
 $(B)/t_android_draw_range: t_android_draw_range.c $(VKA)/vka_draw_range.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -fsanitize=address,undefined -o $@ $<
+# PEANUTS: the stages a BindProgram record replaces at replay (vka_bindprog.h; vka_draw.c vka_state_op)
+run: $(B)/t_android_bindprog
+$(B)/t_android_bindprog: t_android_bindprog.c $(VKA)/vka_bindprog.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -fsanitize=address,undefined -o $@ $<
 # Large memory pools placed by parts: the range arithmetic (vka_place.h; vka_mem.c mtl_pool_need)
 $(B)/t_android_place: t_android_place.c $(VKA)/vka_place.h | $(B)

@@ -21,6 +21,7 @@ static void fbl_pass_begin(void);   // PEANUTS: feedback loops (below, beside DY
 #include "vka_psosync.h"   // PEANUTS: which draws are not skipped while their pipeline is made in the background (draw_body)
 #include "vka_tbuf.h"   // PEANUTS: how a texel buffer is read: in place, through the CPU's copy or through a copy the GPU makes (tbuf_view)
 #include "vka_wbfollow.h"
+#include "vka_bindprog.h"   // PEANUTS: the stages a BindProgram record replaces (vka_state_op)
 #include <math.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -78,6 +79,7 @@ static _Atomic uint64_t g_stamp;
 uint64_t vka_stamp(void) { return atomic_fetch_add_explicit(&g_stamp, 1, memory_order_relaxed) + 1; }
 int nvn_dpool_base(const void *pool, int tex);   // hle_nvn.c: where a descriptor pool's IDs start in the host table
 int nvn_dpool_base_first(const void *pool, int tex, int *first);   // PEANUTS(upstream-candidate): hle_nvn.c: the base and the first ID with host entries (256 for a small pool), under one lock
+static int prog_ps(const prog_t *p, vka_progsh *ps);   // PEANUTS: a program's shaders by its serial (below, beside resolve)
 int vka_state_op(vka_dstate *d, uint32_t op, const void *a) {
     if (!d->inited) vka_dstate_reset(d);
     if (op != OP_BIND_UBO && op != OP_BIND_UBO_SMALL) { d->bind_gen++; }
@@ -87,7 +89,11 @@ int vka_state_op(vka_dstate *d, uint32_t op, const void *a) {
         if (tex) d->b.tex_base = b, d->b.tex_first = lo; else d->b.samp_base = b, d->b.samp_first = lo; break; }   // PEANUTS(upstream-candidate)
     case OP_BIND_PROGRAM: { const p_bind_program *b = a;
         if (b->stages & 0x20) d->cprog = b->prog;
-        for (int st = 0; st < VKA_NSTAGE; st++) if (st != 5 && (b->stages >> st & 1)) d->bst[st] = b->prog;   // NVN binds per stage (nvn_mtl.m bind_stages); 6 / 7: NVN2's task and mesh
+        unsigned m = (unsigned)b->stages;
+        // PEANUTS: a program with no vertex shader leaves the vertex stage bound (vka_bindprog.h: Maxwell cannot disable it; nn::gfx binds one-stage programs with 0x1f)
+        if (b->prog && (m & 1)) { vka_progsh ps; int known = prog_ps(b->prog, &ps) && !(ps.bad & VKA_BAD_MISSING);
+            m = vka_bindprog_mask(m, 1, known, known && (ps.sh[0] || (ps.bad & 1)), known && (ps.sh[6] || ps.sh[7] || (ps.bad & 0xc0))); }
+        for (int st = 0; st < VKA_NSTAGE; st++) if (st != 5 && (m >> st & 1)) d->bst[st] = b->prog;   // NVN binds per stage (nvn_mtl.m bind_stages); 6 / 7: NVN2's task and mesh
         break; }
     case OP_BIND_STATE: {
         const p_bind_state *b = a; blend_st bs;
@@ -2183,12 +2189,17 @@ static int ub_hazard(const vka_dstate *d, vka_shader *const sh[VKA_NSTAGE], int 
 // A program's shaders by its serial (a program that gets new shaders gets a new serial, hle_nvn.c), remembered for the draws after: the shader table's lock and lookup
 // were taken once per stage of every draw
 static struct { uint64_t serial; vka_progsh ps; } g_pm[64];
+static int prog_ps(const prog_t *p, vka_progsh *ps) {   // PEANUTS: the lookup alone, also for vka_state_op's BindProgram (vka_bindprog.h)
+    uint64_t sr = p->serial; typeof(g_pm[0]) *m = &g_pm[(sr ^ sr >> 6) & 63];
+    if (sr && m->serial == sr) { *ps = m->ps; return 1; }
+    if (!vka_prog_shaders(p, ps)) return 0;
+    if (sr) { m->serial = sr; m->ps = *ps; }
+    return 1;
+}
 static int resolve(const prog_t *p, int st, vka_shader **out, unsigned *bad) {
     *out = NULL; if (!p) return 1;
     vka_progsh ps;
-    uint64_t sr = p->serial; typeof(g_pm[0]) *m = &g_pm[(sr ^ sr >> 6) & 63];
-    if (sr && m->serial == sr) ps = m->ps;
-    else { if (!vka_prog_shaders(p, &ps)) return 0; if (sr) { m->serial = sr; m->ps = ps; } }
+    if (!prog_ps(p, &ps)) return 0;   // PEANUTS: (the lookup moved to prog_ps)
     if (ps.bad & (1u << st | VKA_BAD_MISSING)) { *bad |= 1u << st; return 1; }
     *out = ps.sh[st]; return 1;
 }

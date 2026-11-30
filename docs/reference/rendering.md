@@ -906,6 +906,15 @@ The replay on Metal (`dm/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layers. E
 - **Fix:** the replay keeps the compute program apart (`S.cprog` in `nvn_mtl.m`, and `g_pp_cprog` in the pass analysis).
 - **Found on:** [Hyrule Warriors: Age of Calamity](../../dm/games/01002B00111A2000/README.md): the game interleaves dispatches and draws; its intro movie's NV12 → RGB draw was dropped and the movie played black under its "+ Skip" prompt.
 
+### A program with no vertex shader leaves the vertex stage bound
+
+<!-- PEANUTS(upstream-candidate): the vertex stage a BindProgram with no vertex shader leaves bound (vka_bindprog.h) -->
+
+- **Symptom:** (Android) a black screen while the game runs at full rate with sound: every draw is skipped with `[RED] vk: draw with no vertex shader bound: skipped`, no pipeline is made (`pipelines up to frame N: 0 graphics + 0 compute`), and no shader is missing from the library. The program list (`*.keys.programs2`) has one stage per program, vertex and pixel programs about half each.
+- **Cause:** NVN's `BindProgram(program, stageBits)` disables a stage in `stageBits` the program has no shader for, but Maxwell cannot disable the vertex stage (VertexB's enable bit is ignored), so the vertex shader bound before stays. nn::gfx binds a shader made without separation (`ShaderInfo` flags bit 0 clear) with all graphics stage bits, 0x1f (`ShaderImpl` stores 0x1f, or 0x20 with a compute shader, and `CommandBuffer::SetShader` passes it in place of the caller's stage bits). Captain Tsubasa: Rise of New Champions's BNSH files (`tam_sys/Shader/*.cat`, one shader per BNSH, flags 0x02) hold a vertex-only or a pixel-only program; the engine binds the vertex program, then the pixel program, each with 0x1f. The replay set every stage in the bits to the new program, so the pixel program took the vertex stage and no draw had a vertex shader. (The suspected `nvnProgramSetShadersExt` layout was right: nn::gfx fills 0x18-byte stages, `{data, control, +0x30 of its stage record}`, and counts only the stages present.)
+- **Fix:** `vka_state_op` (`vka_draw.c`) leaves the vertex stage to the program bound before when the new program is known to have no vertex shader (its shaders resolved, none missing from the library, no task or mesh shader): `vka_bindprog_mask` in `vka_bindprog.h`. The other stages are replaced as before, so a stage the program lacks is disabled (a tessellation or geometry shader left from another program) and a null program still unbinds (Metroid Dread's `BindProgram(null, fragment)`). Every game; a program with a vertex shader binds as before. Test: `dm/host/tests/t_android_bindprog.c`.
+- **Found on:** Captain Tsubasa: Rise of New Champions (`0100EAE010560000`, Tamsoft, SDK 9.3.0): 477 programs at boot, four `BindProgram` calls a draw.
+
 ### Instanced array draws
 
 - Instanced array draws (`DrawArraysInstanced`) carry instance count and base instance in the `OP_DRAW` record.
