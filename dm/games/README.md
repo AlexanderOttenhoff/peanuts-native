@@ -104,6 +104,7 @@ One row per profile; the notes are each profile's `README.md`.
 | [DRAGON QUEST VII Reimagined](0100A9D01C446000/README.md) | `0100A9D01C446000` | 1.2.0 | 19.3.1 | Unreal Engine 4.27 | NVN |
 | [DRAGON QUEST XI S: Echoes of an Elusive Age – Definitive Edition](01006C300E9F0000/README.md) | `01006C300E9F0000` | 1.0.4 | 7.3.2 | Unreal Engine 4.18 | NVN |
 | [EA SPORTS FC 27](0100C49025D3E000/README.md) | `0100C49025D3E000` | 1.8d.6523 | 22.2.0 | Frostbite 2025.1.2 (its NVN renderer in an NRO) | NVN |
+| [Europa](0100C8E01DD16000/README.md) | `0100C8E01DD16000` | 1.4.0 | 17.5.3 | Unreal Engine 4.26 / 4.27 | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [FANTASIAN Neo Dimension](01001BB01E8E2000/README.md) | `01001BB01E8E2000` | 1.0.0, 1.0.2 | 17.5.8 | Unity 2022.3.30f1 IL2CPP, FMOD | NVN <!-- PEANUTS: experimental Android profile --> |
 | [FANTASY LIFE i: The Girl Who Steals Time](0100755017EE0000/README.md) | `0100755017EE0000` | 2.2.0 (and 1.5.0) | 18.3.7 | Unreal Engine 4 | NVN | <!-- PEANUTS -->
 | [FINAL FANTASY (Pixel Remaster)](01000EA014150000/README.md) | `01000EA014150000` | 1.2.0 | 19.2.2 | Unity 2022.3.30f1 | NVN <!-- PEANUTS: Peanuts-only profile, provisional --> |
