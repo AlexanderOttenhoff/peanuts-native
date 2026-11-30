@@ -44,3 +44,14 @@ recommend	any	pso_async=off
 # the decoded shader code archives: the engine's global shaders and the game's material shaders
 shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
 shader_note	Master Detective Archives: RAIN CODE shaders (Unreal Engine 4 IoStore, update 1.4.0)
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; its config caps it at 30 (t.MaxFPS 30, rhi.SyncInterval 2; AYN Thor log 2026-11-30: both written to 60 / 1 by name). On 1.4.0 the
+# FPSLocker Warehouse rows (0100149019460000/B9E42653FB44EF2B.yaml) take over: t.MaxFPS follows the cap, r.VSync off, as DRAGON QUEST III HD-2D. Both addresses checked offline as the
+# +0x10 value slots of t.MaxFPS (main+0x8001878) and r.VSync (main+0x7806cb8). 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+# PEANUTS: reviewed FPSLocker Warehouse v4 memory writes for this exact main; no executable patch
+fpslocker	b9e42653fb44ef2b8eee7989fcce1387	target_f32	0x8001888	2	0
+fpslocker	b9e42653fb44ef2b8eee7989fcce1387	zero_i32	0x7806cc8	2	0

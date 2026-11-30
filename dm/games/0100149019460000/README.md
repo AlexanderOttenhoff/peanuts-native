@@ -8,9 +8,15 @@
 
 Provisional (2026-11-30). Packed on the PC from update 1.4.0 with the four chapter DLC: all three modules rewritten, all 35,537 shaders translated and valid for `spirv-val`. Not on the release list.
 
-AYN Thor (Turnip 27.0.0-R2, 2026-11-30): boots with the survey's memory keys (62 GB engine region in the 64 GB alias region, footprint up to 3.6 GB), all four DLC mounted, title, New Game, difficulty select, the opening movie (subsdk0 movie decoder) and free walking in the station; 59.2-59.8 fps almost throughout (dips to 37-38 on two loads), GPU busy p50 5-10 ms; audio at 48 kHz with underruns at the start only; no crash in 3 runs; autosaves written and resumed with Continue; a relaunch reads the pipeline cache and starts without a prepare. The frame rate is the game's own: the profile offers no cap.
+AYN Thor (Turnip 27.0.0-R2, 2026-11-30): boots with the survey's memory keys (62 GB engine region in the 64 GB alias region, footprint up to 3.6 GB), all four DLC mounted, title, New Game, difficulty select, the opening movie (subsdk0 movie decoder) and free walking in the station; 59.2-59.8 fps almost throughout (dips to 37-38 on two loads), GPU busy p50 5-10 ms; audio at 48 kHz with underruns at the start only; no crash in 3 runs; autosaves written and resumed with Continue; a relaunch reads the pipeline cache and starts without a prepare. The profile offers frame rate caps from 20 to 120 fps (see [Frame rate](#frame-rate)).
 
 **Background pipelines off** (`recommend any pso_async=off` in `game.tsv`): on a first run with them on, the opening scene after New Game (the crystal room with Shinigami) was lit bright green from its first frame; a cold run with them off drew it right, with first-run stalls of up to 0.8 s.
+
+## Frame rate
+
+Unreal steps the game by the time that passed, so a cap changes the frame rate but not the game speed. The game's config caps it at 30 fps (`t.MaxFPS 30`, `rhi.SyncInterval 2`). The profile offers caps from 20 to 120 fps, 60 by default, 90 and 120 experimental: `fps_target 60` writes both by name, and on 1.4.0 the FPSLocker Warehouse rows set `t.MaxFPS` to the cap and turn `r.VSync` off (both addresses checked against this `main`).
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, from Continue through the train cutscene to a short walk in the first car. Rendered fps: 19.8 at 20, 30.0 at 30, 39.5 at 40, 44.9 at 45, 59.4 at 60, 67-89 at 90 and 67-106 at 120 (the train car is GPU-bound there). Game speed held at every cap: the cutscene took 101-111 s each time and the walk ended at the same spot. Game owned kept the game's own 30. The panel ran at 118.5 to 120 Hz, so 90 and 120 were shown.
 
 ## Builds
 
@@ -45,7 +51,6 @@ Four chapter DLC, `0100149019461002` to `0100149019461005`, each with its own Io
 
 - Played only the prologue (the station, before the train): later chapters, the mystery labyrinth and the DLC chapters themselves were not entered.
 - A first-run prewarm seed would let Background pipelines stay on.
-- Frame rate caps: `t.MaxFPS` was found for an FPS control, not offered yet.
 - Not tested: Qualcomm's system driver, a 10-minute session.
 - SDK 14.3.0: NVN object sizes per docs/reference/nvn-objects.md.
 - Companion: none.
