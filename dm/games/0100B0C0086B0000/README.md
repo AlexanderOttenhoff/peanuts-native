@@ -10,6 +10,12 @@ Provisional (2026-11-30). Packed on the PC from update 1.0.1: both modules rewri
 
 Played on an AYN Thor (Adreno 740, Turnip 27.0.0-R2), 2026-11-30, about 7 minutes: the attract cutscene, the title, New Game, the difficulty select, the intro, Stage Select and Block Man's stage (walking, jumping, the buster, a death and the respawn). 59.3 fps throughout (frame time p50 16.9 ms, p95 18.5 ms in the stage, GPU 4.7 ms), footprint 3.1 GB, audio at 48 kHz with 3 underruns at the start only, no crash. A relaunch reads the pipeline cache and starts without a prepare. The frame rate is the game's own: the profile offers no cap. Not on the release list.
 
+## Frame rate
+
+The game runs fixed frames: MT Framework's main loop sleeps to each 1/60 s and steps the game one frame each time, with no catch-up. A cap under 60 would run it slow and its own limiter holds 60, so the profile offers no cap, only Game owned.
+
+Checked on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30: with a 30 cap set by hand (`DM_FPS_LIMIT=30`) it rendered 29.9 fps and ran slow (the boot notice took 16-20 s instead of about 10 s, and a stretch of the attract cutscene 12 s instead of 8 s). Game owned: 59.3 fps.
+
 ## Builds
 
 | Version | Display | `main` | `sdk` |

@@ -4440,4 +4440,6 @@ Adds the Android game profile and generated shader tables for Mega Man 11 (1.0.1
 |---|---|---|---|
 | `dm/games/0100B0C0086B0000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Mega Man 11 (`1.0.1`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
 
+Frame rate: no caps, only Game owned (MT Framework runs fixed frames; a 30 cap ran it slow on the AYN Thor, Turnip 27.0.0-R2, 2026-11-30); the reason is a comment block at the end of `game.tsv`.
+
 Upstream candidate: yes (the game profile).
