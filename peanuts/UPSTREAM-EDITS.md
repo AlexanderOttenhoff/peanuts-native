@@ -4445,3 +4445,13 @@ Captain Tsubasa: Rise of New Champions (Tamsoft, SDK 9.3.0) drew nothing on Andr
 | `docs/reference/rendering.md`, `docs/agents/symptoms.md` | 1 each | the section and its symptom line | docs |
 
 Not in the shader chain: no library rebuild. Upstream candidate: yes (a replay semantics fix for any nn::gfx game with one-stage shaders made without separation).
+
+### Captain Tsubasa: Rise of New Champions (0100EAE010560000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for Captain Tsubasa: Rise of New Champions (update `v1048576`), Tamsoft's in-house engine on SDK 9.3.0. Provisional: packed on the PC (523 plain NVN shaders in `tam_sys/Shader`, read by the split directly), played on an AYN Thor (Turnip 27.0.0-R2) with the host fix for programs with no vertex shader.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100EAE010560000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Captain Tsubasa: Rise of New Champions (`v1048576`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+
+Upstream candidate: yes (the game profile).

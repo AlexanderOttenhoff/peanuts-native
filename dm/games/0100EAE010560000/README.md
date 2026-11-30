@@ -1,0 +1,44 @@
+# Captain Tsubasa: Rise of New Champions (`0100EAE010560000`)
+
+<!-- PEANUTS: Peanuts-only profile (Banana Native has none for this title) -->
+
+*Captain Tsubasa: Rise of New Champions* (Tamsoft / Bandai Namco; Tamsoft's in-house engine: `tam_sys`, `.tmd2` models, `.cat` containers, `.tshd` shaders; SDK `9.3.0`, NVN, CRIWARE, Pia / NEX online). It loads only `main` and `sdk`. The sequel [Captain Tsubasa 2: World Fighters](../01009720213B0000/README.md) is Unreal and shares nothing with this profile.
+
+## Status
+
+Provisional (2026-11-30). Packed on the PC from update `v1048576` with its 27 add-ons: both modules rewritten, all 523 shaders translated and valid for `spirv-val`. On the AYN Thor (Turnip) it boots, runs at 59 fps with CRIWARE audio and reports all 27 add-ons. Since the host fix for programs with no vertex shader (below) it draws: the title screen (it shows version 1.46), the EULA, the story opening cutscene and the tutorial match are played with input: 59 fps in the menus, 54-55 fps in the 3D match (GPU about 17.5 ms), footprint about 1.8 GB, audio with 2 underruns at the start only, no crash. A relaunch reads the pipeline cache and makes no pipeline on the frame path. The frame rate is the game's own: the profile offers no cap. Not on the release list.
+
+## Builds
+
+| Version | Display | `main` | `sdk` |
+|---|---|---|---|
+| `v1048576` | `?` | `f3c08d1ae79b7bd60357a2e8038f280d` | `230994acc1eb0f13878dd155361beff3` |
+
+The display version was not read: the `.nup` keeps no control data and the NSPs were deleted after the import. The base game (`v0`) is not listed: the update is the package build.
+
+## Shaders
+
+The RomFS is 18,270 loose files (13.93 GB, 5.26 GB of them CRI USM movies). The shaders are plain NVN `BNSH` inside `tam_sys/Shader/*.cat` and `tam_sys/Shader/fxed.tshd`, uncompressed, plus two in `movie/shader.mas`. The split reads them directly: 523 unique stage shaders, 256 vertex and 267 pixel, no compute and no variation pairs. The Vulkan library is 1.8 MB (5.7 MB of SPIR-V before compression).
+
+## Rewrite census
+
+From the `v1048576` pack:
+
+- `main`: 3,674 slot references, 14 spin gates; no allocator cut (not an Unreal game).
+- `sdk`: the AddressRegionManager node-area cut (1 GB to 62 MB) and the 2 MB region alignment matched.
+
+## Memory
+
+The NPDM declares no system resource, so the game runs without virtual address memory and sets its own heap of the pool less the used memory (`mem_reserve 0x100000000`, `mem_alias 0x10000000`, `app_pool 0xCD500000`). The rewritten modules take 72 MB, so with the default 64 MB of used memory `SetHeapSize(pool − 64 MB)` failed, the game ran on a 0.03 GB heap, its 40 MB GPU memory pool had no storage and it crashed at `main+0xf94fa4` (Thor, first boot). `mem_used 0x5000000` (80 MB) fixes it, as for Cuphead ([Heap sized from the application pool less used memory](../../../docs/reference/memory.md#heap-sized-from-the-application-pool-less-used-memory)).
+
+## Add-on content
+
+27 add-ons, `0100EAE010561001` to `0100EAE010561021` (uniforms, missions and players). Each one holds only a 16 to 45 byte `romfs/data.dat`, so they are entitlements; the content is in the base game and update. The pack lists all 27 as add-on content.
+
+## Open
+
+- Fixed (2026-11-30): black screen on Android, every draw skipped with `[RED] vk: draw with no vertex shader bound`. Each BNSH holds a vertex-only or a pixel-only program made without separation, which nn::gfx binds with all graphics stage bits (0x1f); the replay gave the vertex stage to the pixel program. A program with no vertex shader now leaves the vertex stage bound, as on Maxwell ([A program with no vertex shader leaves the vertex stage bound](../../../docs/reference/rendering.md#a-program-with-no-vertex-shader-leaves-the-vertex-stage-bound)). The build row's display version stays `?` (1.46 on the title screen; the row is in the rewrite key).
+- SDK 9.3.0: NVN object sizes per docs/reference/nvn-objects.md.
+- Online (Pia / NEX) is untested and out of scope.
+- Not tested: saves across a relaunch, play past the tutorial match, Qualcomm's system driver, a 10-minute session.
+- Companion: none.
