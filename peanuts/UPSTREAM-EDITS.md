@@ -4601,3 +4601,13 @@ Caps from 20 to 120 fps on Android with the six FPSLocker Warehouse rows for 1.0
 | `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
 
 Upstream candidate: no (Android launcher keys and build-bound rows).
+
+### The Binding of Isaac: Afterbirth+ (010021C000B6A000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for The Binding of Isaac: Afterbirth+ (1.7.9b, `v524288`, with the Repentance DLC), Nicalis' KAGE engine on SDK 13.3.5. The game compiles all its shaders at run time with GLSLC; the tables come from a device capture (`DM_GLSLC_CAPTURE`).
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/010021C000B6A000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for The Binding of Isaac: Afterbirth+ (`1.7.9b`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+
+Upstream candidate: yes (the game profile).

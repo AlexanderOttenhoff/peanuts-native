@@ -240,6 +240,7 @@ One row per profile; the notes are each profile's `README.md`.
 | [Taiko Risshiden V DX](0100346017304000/README.md) | `0100346017304000` | 1.1.1 | 12.3.3 | Koei Tecmo's KTGL | NVN |
 | [Team Sonic Racing](010092B0091D0000/README.md) | `010092B0091D0000` | 1.0.3 | 5.6.0 | Sumo Digital's engine, Wwise | NVN |
 | [Tetris Effect: Connected](0100DE501433A000/README.md) | `0100DE501433A000` | 2.0.2.2 | 13.3.2 | Unreal Engine 4 (IoStore), Wwise | NVN <!-- PEANUTS: Peanuts-only profile; runs on Turnip, system driver untested --> |
+| [The Binding of Isaac: Afterbirth+](010021C000B6A000/README.md) | `010021C000B6A000` | 1.7.9b | 13.3.5 | Nicalis' KAGE engine, shaders compiled at run time (GLSLC) | NVN <!-- PEANUTS: Peanuts-only profile --> |
 | [The Great Ace Attorney Chronicles](010036E00FB20000/README.md) | `010036E00FB20000` | 1.0.0 (base) | 10.4.1 | Capcom's MT Framework | NVN |
 | [The Hundred Line -Last Defense Academy-](010093C0215B4000/README.md) | `010093C0215B4000` | 1.2.1 (plays: title, story and the first battle on a Retroid Pocket Nova, Turnip T30) | 18.3.2 | Media.Vision's engine (MVGL archives), CRIWARE | NVN <!-- PEANUTS: a profile of this fork, packed on a PC, checked on one device only --> |
 | [THE HOUSE OF THE DEAD: Remake](010088401495E000/README.md) | `010088401495E000` | 1.1.0 | 13.3.2 | Unity 2020.3.25f1 IL2CPP, FMOD | NVN <!-- PEANUTS: Peanuts-only profile --> |
