@@ -1496,11 +1496,11 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (!drawing && tailSeen < from) {
                 long s0 = Math.max(tailSeen, from - (1 << 18)); byte[] m = new byte[(int) (from - s0)]; r.seek(s0); r.readFully(m);
                 String more = new String(m, StandardCharsets.UTF_8);
-                if (more.contains("[nvn] frame ") || more.contains("[longframe]") || more.contains("window frame rate")) drawing = true;
+                if (more.contains("[nvn] frame ") || more.contains("[longframe]") || more.contains("window frame rate") || more.contains("[vk] fps: ")) drawing = true;   // PEANUTS: [vk] fps: a guest Vulkan game logs no NVN line
             }
             tailSeen = n;
             // PEANUTS end
-            if (text.contains("[nvn] frame ") || text.contains("[longframe]") || text.contains("window frame rate")) drawing = true;   // the host logs these once frames are presented
+            if (text.contains("[nvn] frame ") || text.contains("[longframe]") || text.contains("window frame rate") || text.contains("[vk] fps: ")) drawing = true;   // the host logs these once frames are presented   // PEANUTS: [vk] fps: counted at each present (vka_fps.c), also a guest Vulkan game's
             if (LogDigest.runFailed(text, from > 0)) failed = true;   // PEANUTS(upstream-candidate): not a game's own "[game] … FATAL" line (LogDigest.runFailed)
             overlay.setVisibility(!drawing || failed || TouchControls.showLog(this) ? View.VISIBLE : View.GONE);
             dev.peanuts.ui.StartCover.tail(this, overlay, drawing, failed, TouchControls.showLog(this));   // PEANUTS: the start screen goes at the first frame, a failure shows its card
