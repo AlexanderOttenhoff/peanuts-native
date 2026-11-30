@@ -4378,3 +4378,15 @@ carry their attributes. The Mac keeps its copy-on-write clone and swap.
 | `dm/gfx/vk_android/vka_mem.c` | 2 | `fb_kinds()`: lower default `DM_MEM_FILEBACK_RAM_GB` threshold from `11` to `9` GiB so 12 GB Android phones (`MemTotal` ~10.95 GiB after OS/firmware reservations) do not auto-enable file-backed shader pools | `// PEANUTS` |
 | `docs/env_switches.tsv` | 2 | update `DM_MEM_FILEBACK` and `DM_MEM_FILEBACK_RAM_GB` rows from `11` to `9` GiB | `[PEANUTS]` (allow-listed) |
 | `docs/reference/memory.md` | 1 | the `DM_MEM_FILEBACK` entry's Open line: the shader kind's default follows the RAM rule (9 GiB) | inline `PEANUTS:` |
+
+### Hollow Knight (0100633007D48000) and Hollow Knight: Silksong (010013C00E930000) frame rate caps on Android (2026-11-30)
+
+Caps from 30 to 120 fps on Android with display pacing. Both games step by elapsed time: 30, 60 and 120 kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30), while at 20 the opening cinematic ran 23 % (Hollow Knight) and 33 % (Silksong) long, so the caps start at 30.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100633007D48000/game.tsv`, `dm/games/010013C00E930000/game.tsv` | 1 each | a frame rate block at the end: `present_interval display`, `fps_limit 60`, `fps_limit_max 120`, `fps_limit_min 30` | `# PEANUTS:` on the lines above |
+| `dm/games/0100633007D48000/README.md`, `dm/games/010013C00E930000/README.md` | 1 each | a Frame rate bullet: the Android caps and the Thor results | `<!-- PEANUTS -->` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Upstream candidate: no (Android launcher keys).

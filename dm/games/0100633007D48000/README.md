@@ -17,6 +17,7 @@ Update 1.5.12620 (v589824) over the base game, SDK 20.5.21. Unity 6000.0.61f1 IL
 - 60 fps, as the game asks. While the opening cinematic plays it asks for present interval 2 (30 fps, frame time p50 33.3 ms).
 - With a window, on the title: frame time p50 16.67 ms, p95 16.70 ms, max about 16.9 ms, with one 189 ms frame early in the title's load.
 - Windowless, the fixed 60 Hz timer shows p95 up to 20 ms on the title and after a respawn, against 16.77 ms in other stretches of the same run. The window's numbers show that this does not reach the screen, so compare frame times only between runs of the same kind.
+- <!-- PEANUTS --> **Android: caps from 30 to 120 fps** (`present_interval display`, `fps_limit 60`, `fps_limit_max 120`, `fps_limit_min 30`; 90 and 120 experimental). Unity steps the game by the time that passed. Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, in a new game from the slot pick through the opening cinematic to a short walk in King's Pass: 20.0 fps at 20, 29.9 at 30, 59.3 at 60, 118.5 at 120 (40, 45 and 90 not run). The walk covered the same distance at every cap, and the slot pick to King's Pass took 105-107 s at 30, 60 and 120. At 20 it took 130 s: the opening cinematic ran 23 % long, so 20 is not offered. The panel ran at 118.5 to 120 Hz, so 120 was shown. Game owned runs uncapped with display pacing (118.5 fps) rather than at the game's own 60.
 
 ## Memory
 

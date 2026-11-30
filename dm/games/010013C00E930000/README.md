@@ -16,6 +16,7 @@ Update 1.0.30000 (v655360) over the base game, SDK 20.5.8. Unity 6000.0.50f1 IL2
 ## Frame rate
 
 - 60 fps, as on the Switch. While a cinematic plays the game draws 1280x720 with a window crop and asks for present interval 2 (30 fps).
+- <!-- PEANUTS --> **Android: caps from 30 to 120 fps** (`present_interval display`, `fps_limit 60`, `fps_limit_max 120`, `fps_limit_min 30`; 90 and 120 experimental). Unity steps the game by the time that passed. Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, in a new game from the slot pick through the opening cinematic to Hornet waking in Moss Grotto: 19.8 fps at 20, 29.9 at 30, 59.3 at 60, 118.6 at 120 (40, 45 and 90 not run). The wake-up followed the same timeline at every cap, and the slot pick to the ACT 1 card took 123-124 s at 30, 60 and 120. At 20 it took 164 s: the opening cinematic ran 33 % long, so 20 is not offered. The panel ran at 118.5 to 120 Hz, so 120 was shown. Game owned runs uncapped with display pacing (118.5 fps) rather than at the game's own 60.
 
 ## Memory
 
