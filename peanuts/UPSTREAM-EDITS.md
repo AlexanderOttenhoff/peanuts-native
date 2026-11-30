@@ -4453,5 +4453,8 @@ Adds the Android game profile and generated shader tables for Mina the Hollower 
 |---|---|---|---|
 | `dm/games/0100DCD01F306000/` (new: `game.tsv`, `README.md`, shader tables, `shader_files.tsv`) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Mina the Hollower (`1.0.0`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
 | `docs/reference/memory.md` | 1 | Mina the Hollower in the SDK 21 node-area entry | `<!-- PEANUTS -->` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
+
+Frame rate: `present_interval display`, caps 30 to 60 fps (`fps_limit 60`, `fps_limit_min 30`). 30 and 60 kept game speed on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30); 20 ran at about 2/3.
 
 Upstream candidate: yes (the game profile).

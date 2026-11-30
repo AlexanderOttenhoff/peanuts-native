@@ -41,3 +41,10 @@ sys_resource	0x2000000
 # ---- Shader split ----
 shader_groups	/=romfs
 shader_note	Mina the Hollower shaders (shaders.pak.yc members, shader.db programs)
+# ---- Frame rate ----
+# PEANUTS: fixed simulation steps of 1/rate by real elapsed time, at most 2 a rendered frame (main+0xf5da0 loop, min(steps, 2) at main+0xf6014; rate int at
+# main+0xa9b2dc = max(setting, 60), 120 being the game's own Switch 2 / PC mode): at rate 60 game speed holds from 30 to 60 fps and 20 runs ~2/3 speed (min 30).
+# Above 60 it adds no steps, so the maximum stays 60. FPSLocker Warehouse / emulator archive: no entry (60 fps game). Measured (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): 30 and 60 kept game speed, 20 ran at ~2/3, above 60 held 60.
+present_interval	display
+fps_limit	60
+fps_limit_min	30

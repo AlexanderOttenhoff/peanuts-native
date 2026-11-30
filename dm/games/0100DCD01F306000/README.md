@@ -8,6 +8,12 @@ Yacht Club Games' *Mina the Hollower* (Yacht Club's own engine, SDK `21.4.3`, NV
 
 Provisional (2026-11-30). PC-split through the YCD reader and packed on the PC from the base game 1.0.0: both modules rewritten, all 110 shaders translated and valid for `spirv-val`. Played on the AYN Thor (Turnip 27.0.0-R2): title intro, profile select, the opening story, then the ship prologue in play (walking, dialog, the pause menu) at 59 fps; audio 48 kHz with 2 underruns at start only; a relaunch reads its pipeline cache warm. Not on the release list.
 
+## Frame rate
+
+The game runs fixed steps of 1/60 s by real elapsed time, at most 2 a rendered frame. So game speed holds from 30 to 60 fps, 20 runs at about 2/3 speed, and above 60 it adds no steps. The profile paces the display and offers caps from 30 to 60 fps, 60 by default.
+
+Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, with the letter that scrolls by itself after a new profile. Rendered fps: 20.0 at 20, 29.9 at 30, 59.3 at 60; a 90 cap held 59.3 (the game paces 60). At 30 and 60 the letter was at the same place after 10 s and 20 s. At 20 it was a paragraph behind, so 20 is not offered (`fps_limit_min 30`). 40 and 45 were not run.
+
 ## Builds
 
 | Version | Display | `main` | `sdk` |
@@ -26,4 +32,4 @@ The NPDM declares 32 MB of system resource and `main` never sets a heap: the gam
 
 - SDK 21: NVN object sizes and service layouts are newer than any profile checked here (closest: Rhythm Heaven Groove 21.4.0, Trails in the Sky 1st/2nd 21.4.4, Silver Pines 21.4.7).
 - `imports nn::ro` with no NRO in the RomFS.
-- Not tested: saves across a relaunch (`saveData.yc` is written), play past the ship prologue, Qualcomm's system driver, a 10-minute session. The frame rate is the game's own: the profile offers no cap.
+- Not tested: saves across a relaunch (`saveData.yc` is written), play past the ship prologue, Qualcomm's system driver, a 10-minute session.
