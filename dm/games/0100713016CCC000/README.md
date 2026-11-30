@@ -28,6 +28,7 @@ Update 1.0.2 (v131072), SDK 13.3.5. Unity 2020.3.30f1 IL2CPP (Patrick's Parabox'
 ## Rendering
 
 - Docked, the game draws 1280x720 by its own choice and crops the 1920x1080 window to it. It presents at interval 1 (60 fps).
+- <!-- PEANUTS --> **Android frame rate: 60 only** (`fps_modes 60`, `fps_limit 60`). The camera turns by a step per frame. Measured on the AYN Thor (Snapdragon 8 Gen 2), Android 13, Turnip 27.0.0-R2, 2026-11-30, in the first dream: one second of right stick turned the camera about 1/3 as far at a 20 cap (19.8 fps), 1/2 at 30 (29.9 fps) and twice as far at 120 (118.5 fps) as at 60 (59.3 fps). So the profile offers 60 and Game owned, 60 by default. Game owned ran uncapped at 118.6 fps on the Thor's 120 Hz panel, with the camera twice as fast. Dialog advanced normally at every cap; the Somnium timer and the QTEs were not reached.
 
 ## Files and shaders
 

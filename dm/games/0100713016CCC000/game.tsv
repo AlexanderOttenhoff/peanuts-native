@@ -52,3 +52,10 @@ app_pool	0xCD500000
 # ---- Shader split (shader_split.py; Unity Shader objects, read by unityfs.py) ----
 shader_groups	/Data/=data
 shader_note	AI: THE SOMNIUM FILES - nirvanA Initiative shaders
+# ---- Frame rate ----
+# PEANUTS: Unity 2020.3 steps by elapsed time as far as main shows (1.0.2: 519 Time.deltaTime callers, no captureFramerate; the game sets targetFrameRate only to -1 and,
+# while loading, 1000); it runs 60 fps at interval 1. No Warehouse or community entry.
+# PEANUTS: measured on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30): the right-stick camera turn scales with the frame rate (about 1/3, 1/2 and 2x the 60 fps turn at
+# 20, 30 and 120), so only 60 keeps it right
+fps_modes	60
+fps_limit	60

@@ -4438,7 +4438,10 @@ With the host's map limit, the profile's 1 GB pool ran out right after the openi
 
 | File | Hunks | Change | Marker |
 |---|---|---|---|
-| `dm/games/0100713016CCC000/game.tsv` | 1 | `mem_reserve 0x428000000`, `mem_alias 0x400000000`, `app_pool 0xCD500000` (were `0x140000000`, `0x118000000`, `0x40000000`) | `# PEANUTS:` on the lines above |
-| `dm/games/0100713016CCC000/README.md` | 2 | the layout's row in the table and a Memory bullet (the crash, the fix, what was measured) | `PEANUTS`, `<!-- PEANUTS -->` |
+| `dm/games/0100713016CCC000/game.tsv` | 2 | `mem_reserve 0x428000000`, `mem_alias 0x400000000`, `app_pool 0xCD500000` (were `0x140000000`, `0x118000000`, `0x40000000`); the frame rate block at the end (`fps_modes 60`, `fps_limit 60`) | `# PEANUTS:` on the lines above |
+| `dm/games/0100713016CCC000/README.md` | 3 | the layout's row in the table, a Memory bullet (the crash, the fix, what was measured) and a Rendering bullet (Android frame rate: 60 only) | `PEANUTS`, `<!-- PEANUTS -->` |
+| `docs/agents/game-patches.md` | generated | `dm/tools/docs_patches.py` | (generated) |
 
-Upstream candidate: no (Android address space only).
+Frame rate: only 60 and Game owned are offered (`fps_modes 60`, 60 by default). On the AYN Thor (Turnip 27.0.0-R2, 2026-11-30) the camera turn scaled with the frame rate: about 1/3, 1/2 and 2 times the 60 fps turn at 20, 30 and 120.
+
+Upstream candidate: no (Android address space only; the frame rate rows are Android launcher keys).
