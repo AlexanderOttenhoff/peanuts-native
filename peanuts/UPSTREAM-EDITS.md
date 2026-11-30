@@ -4444,3 +4444,14 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `docs/reference/shaders.md`, `docs/agents/symptoms.md` | 1 each | the entry and its symptom line | `<!-- PEANUTS -->` / generated |
 
 Upstream candidate: yes (the reader is general; only files that start with `YCD\0` and parse as a member table change).
+
+### Mina the Hollower (0100DCD01F306000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for Mina the Hollower (1.0.0, `v0`), Yacht Club Games' engine on SDK 21.4.3. Provisional: packed on the PC through the YCD reader. It plays on the AYN Thor into the prologue with a 32 GB alias region: SDK 21 keeps the 1 GB node area, and the game takes 16 GB + 2 × 4 GB of address regions.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100DCD01F306000/` (new: `game.tsv`, `README.md`, shader tables, `shader_files.tsv`) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Mina the Hollower (`1.0.0`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `docs/reference/memory.md` | 1 | Mina the Hollower in the SDK 21 node-area entry | `<!-- PEANUTS -->` |
+
+Upstream candidate: yes (the game profile).

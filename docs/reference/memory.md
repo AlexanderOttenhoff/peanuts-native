@@ -99,6 +99,7 @@ The guest address space, heaps, pools, virtual address memory and the allocators
 - **Cause:** the alias region ran out. An SDK 21 game keeps the SDK's 1 GB node area, as the sdk patches that cut it do not match this SDK, and maps past 4.25 GB of it at the first level.
 - **Fix:** the profile's `mem_alias`: 16 GB ([Splatoon Raiders](../../dm/games/0400380020056000/README.md): `0x400000000`, with `mem_reserve 0x550000000`). The peak then is about +8.5 GB (upstream seedds/nxnative c8521eeb, measured on the Mac).
 - **Found on:** [Splatoon Raiders](../../dm/games/0400380020056000/README.md). **Open:** on Android the reservation is address space only, but a mapped peak near 8.5 GB is more than a phone's free memory may hold; not yet measured on a phone.
+- **Also (Switch 1):** <!-- PEANUTS: Mina the Hollower, Thor 2026-11-30 --> [Mina the Hollower](../../dm/games/0100DCD01F306000/README.md) (SDK 21.4.3, 32 MB system resource) keeps the same 1 GB node area. The host's cap on `StandardAllocator::Initialize(nullptr, 16 GB)` reckons with a 62 MB node area, so in the survey's 4.375 GB alias region the capped 4.06 GB request did not fit past the real node area, and `CentralHeap::Init` aborted in `nninitStartup` (`sdk+0x141b9c`). Its own allocator then takes two 4 GB regions with `nn::os::AllocateAddressRegion`. A 32 GB alias region (`mem_alias 0x800000000`) holds them all uncapped (the regions end at +25.3 GB, 1.5 GB mapped in its prologue on the AYN Thor).
 
 
 ## Virtual address memory and the alias region
