@@ -167,13 +167,19 @@ final class Pack {
     // PEANUTS: a guest Vulkan pack has no translated shader library. Verify its identity and the embedded bytes.
     static boolean guestVulkan(String id) {
         Profile p = Profile.of(id);
-        return p != null && p.shaderInputs.startsWith("spirv:");
+        return p != null && (p.shaderInputs.startsWith("spirv:") || p.shaderInputs.startsWith("vulkan:"));   // PEANUTS: vulkan:<main build>: SPIR-V from RomFS files (Hades)
     }
 
     private static String embeddedShaders(File dir, Profile prof) {
         String[] bank = prof.shaderInputs.split(":");
         try {
             Pack pack = read(dir);
+            if (bank.length == 2 && bank[0].equals("vulkan")) {   // PEANUTS: guest_vulkan (Hades): the game reads its SPIR-V from the RomFS; the identity is the whole check
+                if (!pack.titleId.equals(prof.titleId) || !java.util.Arrays.asList(pack.modules).contains("main")
+                        || !bank[1].equals(BuildCheck.builds(pack).get("main")) || pack.program != Profile.program(prof.titleId))
+                    return "This pack is not for the registered guest Vulkan build.";
+                return null;
+            }
             if (bank.length != 5 || !pack.titleId.equals(prof.titleId) || !java.util.Arrays.asList(pack.modules).contains("main")
                     || !bank[1].equals(BuildCheck.builds(pack).get("main")) || pack.program != Profile.program(prof.titleId))
                 return "This pack is not for the registered guest Vulkan shader build.";

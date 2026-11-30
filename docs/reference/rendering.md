@@ -1389,6 +1389,47 @@ The Vulkan layer (`dm/gfx/vk/hle_vk.m`) was written for Hades; Super Mario Galax
 - **Cause:** two geometry shaders (GX points and lines expanded to quads) are not translated (Metal has no geometry stage).
 - **Found on:** [Super Mario Galaxy](../../dm/games/010099C022B96000/README.md).
 
+## Guest Vulkan on Android
+
+<!-- PEANUTS: the guest Vulkan pass-through (dm/gfx/vk_android/vka_guest.c), first run with Hades on Turnip -->
+A game that renders with Vulkan (a profile's `guest_vulkan` or `guest_spirv` row) calls the phone's own Vulkan loader and driver through `vka_guest.c`; the host wraps only the window, the swapchain, the calls that reach the driver's compiler, and the few calls below. Each entry was found on [Hades](../../dm/games/0100535012974000/README.md) on an AYN Thor with Turnip.
+
+### A fourth swapchain image on Android (guest Vulkan)
+
+- **Symptom:** `CRASH` in `libvulkan_freedreno.so` `vkResetCommandPool` after the first three presents; the pool handle is a command buffer, or garbage.
+- **Cause:** the game indexes its per-frame arrays (command pools, command buffers) with the acquired image index and has as many entries as the `minImageCount` it asked for. The Switch gives exactly that many images; Android's swapchain adds the compositor's buffers (4 images for 3), so image 3 read past the arrays.
+- **Fix:** the swapchain is made again with a lower `minImageCount` until it has as many images as the game asked for (`guest swapchain: 3 images for minImageCount 2 (game asked 3)`).
+
+### SUBOPTIMAL presents (guest Vulkan)
+
+- **Symptom:** after a few frames the game tears its frame objects down and crashes in the driver; every `guest vkQueuePresentKHR` returned `1000001003`.
+- **Cause:** Android returns `VK_SUBOPTIMAL_KHR` while the swapchain's size or transform differs from the window's (a 1280x720 IDENTITY swapchain on a 1920x1080 ROTATE_90 window). The VI layer has no such result, and the game treats it as a lost swapchain.
+- **Fix:** `VK_SUBOPTIMAL_KHR` from acquire and present reaches the game as `VK_SUCCESS`; the image was presented.
+
+### The game's allocation callbacks reached the driver (guest Vulkan)
+
+- **Symptom:** `vkResetCommandPool` reads a command buffer object where its pool should be (SIGSEGV in Turnip).
+- **Cause:** the game passes its own `VkAllocationCallbacks`, and the driver then placed its objects in the game's heap.
+- **Fix:** the create and destroy calls drop the guest's callbacks, so the driver allocates its own objects. A command buffer handed to `vkResetCommandPool` is reset on its own, and an unknown handle is ignored.
+
+### A present queue that runs no commands (guest Vulkan)
+
+- **Symptom:** the picture stays black while frames are counted; a copy or a clear into the swapchain image never shows (`guest present: on family 1 (flags 0x8)`).
+- **Cause:** the game presents on a queue of Turnip's second family, which has only the sparse binding flag. Commands submitted there do not run.
+- **Fix:** the host's present copy goes on a queue the game took from a graphics family, and every submission and queue wait holds a lock for its queue (`fp_vkQueueSubmit`), since the game may submit to that queue from another thread.
+
+### The window went away under a guest swapchain (Android)
+
+- **Symptom:** after the screen goes off and on, or Home and back, the game crashes in `libvulkan_freedreno.so` (`CRASH sig=11` right after `graphics resumed`).
+- **Cause:** Android destroys the window when the game leaves the screen. On the Switch the VI layer never goes away, so a Switch game has no path for a lost surface: it went on with a swapchain on the old window.
+- **Fix:** the game gets surface and swapchain handles of the host's. Its swapchain images are plain images; each present copies one into an image of the real Android swapchain. While there is no window, acquire and present wait in 16 ms slices that never hold the window. When a window comes back the host makes the Android surface and swapchain again (`guest vkQueuePresentKHR: a window again after 479 waits`) and the game never sees the change.
+
+### The frame limit on guest Vulkan presents
+
+- **Symptom:** the game runs at the panel's rate (118 fps on a 120 Hz panel) whatever the frame rate cap; the Switch runs it at 60.
+- **Cause:** the host's frame limiter waits in the NVN present (`nvnQueuePresentTexture`), which a guest Vulkan game never calls.
+- **Fix:** the guest's `vkQueuePresentKHR` calls `dm_fps_lock_tick` before it holds the window, so `fps_limit`, `DM_FPS_LIMIT` and the in-game panel's cap apply as for an NVN game. A `guest frame times` line every 30 s gives p50 / p95 / max for the last 30 s and the whole run.
+
 ## OpenGL layer
 
 Digimon Story Cyber Sleuth: Complete Edition (Media.Vision's MVGL engine, SDK 6.4.0) and Balatro (LÖVE 11.4, "love-nx", with SDL and LuaJIT) render with **NVIDIA's desktop OpenGL 4.5 core profile through EGL**, not NVN. The host implements GL itself on Metal (`dm/gfx/gl/hle_gl.m`), as it does Vulkan for Hades; NVIDIA's GL driver (`subsdk0`) is not loaded. Balatro's graphics module is LÖVE's own OpenGL backend, so its choices follow what the context reports.

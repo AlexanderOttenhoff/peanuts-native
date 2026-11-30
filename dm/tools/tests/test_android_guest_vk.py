@@ -90,6 +90,35 @@ int main(void) {
                 with self.assertRaises(pack_android.Error):
                     pack_android.verified_guest_bank(G(rows), out, main)
 
+    def test_packer_guest_vulkan_row(self):
+        # PEANUTS (Hades): guest_vulkan <main build>: SPIR-V from RomFS files; only the main build is checked, one row with one value.
+        class G:
+            def __init__(self, rows): self.rows = rows
+            def values(self, key): return self.rows if key == 'guest_vulkan' else []
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.assertTrue(pack_android.verified_guest_bank(G([['aa']]), out, 'aa'))
+            for rows, main in (([['aa']], 'bb'), ([['aa'], ['aa']], 'aa'), ([['aa', 'bb']], 'aa'), ([['aa']], None)):
+                with self.assertRaises(pack_android.Error):
+                    pack_android.verified_guest_bank(G(rows), out, main)
+        # the Hades profile's row names its v589824 main build
+        root = Path(__file__).resolve().parents[3]
+        rows = [l.split('\t') for l in (root / 'dm/games/0100535012974000/game.tsv').read_text().splitlines() if l.startswith('guest_vulkan\t')]
+        builds = [l for l in (root / 'dm/games/0100535012974000/game.tsv').read_text().splitlines() if l.startswith('build\t')]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(any(f'main={rows[0][1]}' in b for b in builds))
+
+    def test_present_frame_limit(self):
+        # PEANUTS (Hades): the guest's present waits for the host's frame limit before it holds the window, and a guest Vulkan profile gets the limit rows.
+        root = Path(__file__).resolve().parents[3]
+        src = (root / 'dm/gfx/vk_android/vka_guest.c').read_text()
+        body = src[src.index('static VkResult guest_vkQueuePresentKHR('):]
+        body = body[:body.index('\n}\n')]
+        self.assertIn('dm_fps_lock_tick();', body)
+        self.assertLess(body.index('dm_fps_lock_tick();'), body.index('vka_guest_begin_wsi('))
+        rows = dict(l.split('\t', 1) for l in (root / 'dm/games/0100535012974000/game.tsv').read_text().splitlines() if l and not l.startswith('#') and '\t' in l)
+        self.assertEqual(rows.get('fps_limit'), '60')
+
 
 if __name__ == '__main__':
     unittest.main()

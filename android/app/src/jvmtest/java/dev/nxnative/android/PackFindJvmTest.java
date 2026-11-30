@@ -82,7 +82,8 @@ public final class PackFindJvmTest {
     public static void main(String[] args) throws Exception {
         File repo = new File(args[0]), t = new File(args[1]);
         finder(new File(t, "finder"));
-        guestShaders(new File(t, "guest"));   // PEANUTS: no stale NVN fallback for a corrupt direct Vulkan pack.
+        guestShaders(new File(t, "guest"));
+        guestRomfs(new File(t, "guest-romfs"));   // PEANUTS: guest_vulkan: the main build is the check   // PEANUTS: no stale NVN fallback for a corrupt direct Vulkan pack.
         scan(repo, new File(t, "scan"));
         System.out.println("ok " + n);
     }
@@ -105,6 +106,18 @@ public final class PackFindJvmTest {
         check(Pack.playableLibrary(dir, id) == null && Pack.legacyLibrary(dir, id) == null, "no NVN fallback");
         write(main, "ab");
         check(Pack.libraryProblem(dir, id) != null, "short bank");
+    }
+
+    // PEANUTS: a guest_vulkan profile (Hades: SPIR-V in the RomFS): this main build only, never an NVN library
+    static void guestRomfs(File dir) throws IOException {
+        String id = "0100535012974000";
+        pack(dir, id, "abcd", BuildConfig.NX_DMSH_VK_CHAIN);
+        check(Pack.guestVulkan(id), "vulkan: inputs select guest Vulkan");
+        check(Pack.libraryProblem(dir, id) == null, "registered main build");
+        check(Pack.playableLibrary(dir, id) == null && Pack.legacyLibrary(dir, id) == null, "no NVN fallback (guest_vulkan)");
+        File meta = new File(dir, "pack.tsv");
+        write(meta, Files.readString(meta.toPath()).replace("main=abcd", "main=dcba"));
+        check(Pack.libraryProblem(dir, id) != null, "another main build rejected");
     }
 
     static void finder(File t) throws IOException {
