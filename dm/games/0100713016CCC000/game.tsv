@@ -40,10 +40,14 @@ zip_store	.assets:.bundle:.dat:.json:.resource:.ress:.metallib
 # The highest region end climbs (+3.77 GB after 7 minutes) while the live total stays flat: the SDK places each region at the bottom of the highest gap that fits (sdk+0x37c2d0 walks
 # the gaps from the top down), so new regions go above the highest live one until the top is used and only then into the holes below
 sys_resource	0x1000000
-mem_reserve	0x140000000
-mem_alias	0x118000000
+# PEANUTS: a 16 GB alias region (a 16.6 GB block) for Android, where it is address space only, with the retail pool, as Advance Wars 1+2: Re-Boot Camp (0100300012F2A000).
+# The 1 GB pool above was set before the host refused maps past the pool: on the AYN Thor (Turnip) right after the opening movies of a new game, MapPhysicalMemory was refused
+# at 0.94 GB mapped and Unity then wrote to an unmapped page of its region (SIGSEGV at main+0x986548)
+mem_reserve	0x428000000
+mem_alias	0x400000000
 mem_stack	0x10000000
-app_pool	0x40000000
+# PEANUTS: the retail application pool (was 0x40000000)
+app_pool	0xCD500000
 
 # ---- Shader split (shader_split.py; Unity Shader objects, read by unityfs.py) ----
 shader_groups	/Data/=data

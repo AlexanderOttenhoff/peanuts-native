@@ -4431,3 +4431,14 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### AI: THE SOMNIUM FILES - nirvanA Initiative (0100713016CCC000) memory layout for Android (2026-11-30)
+
+With the host's map limit, the profile's 1 GB pool ran out right after the opening movies of a new game on Android (MapPhysicalMemory refused at 0.94 GB mapped, then SIGSEGV at `main+0x986548`). Advance Wars 1+2: Re-Boot Camp's layout (16 GB alias region, retail pool) fixed it; 1.26 GB mapped into the first investigation. AYN Thor, Turnip 27.0.0-R2.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100713016CCC000/game.tsv` | 1 | `mem_reserve 0x428000000`, `mem_alias 0x400000000`, `app_pool 0xCD500000` (were `0x140000000`, `0x118000000`, `0x40000000`) | `# PEANUTS:` on the lines above |
+| `dm/games/0100713016CCC000/README.md` | 2 | the layout's row in the table and a Memory bullet (the crash, the fix, what was measured) | `PEANUTS`, `<!-- PEANUTS -->` |
+
+Upstream candidate: no (Android address space only).
