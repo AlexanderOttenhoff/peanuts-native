@@ -4431,3 +4431,13 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### One Piece Odyssey Deluxe Edition (0100D9601A994000) game profile (2026-11-30)
+
+Adds the Android game profile and generated shader tables for One Piece Odyssey Deluxe Edition (1.0.0, `v0`), Unreal Engine 4.25 on SDK 15.3.0. Provisional: packed on the PC (36,338 shaders from the two shader code archives in pakchunk0, read with the version 9 frozen-index reader of #1176; no LZ5 needed), played on an AYN Thor (Turnip 27.0.0-R2) to free control in the first area.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/games/0100D9601A994000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for One Piece Odyssey Deluxe Edition (`1.0.0`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+
+Upstream candidate: yes (the game profile).
