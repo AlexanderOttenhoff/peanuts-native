@@ -4431,3 +4431,15 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### Unreal pak version 9 (frozen index) in the shader split (2026-11-30)
+
+One Piece Odyssey Deluxe Edition (UE 4.25) ships version 9 paks (`PakFile_Version_FrozenIndex`): the footer has one more byte than version 8, `bIndexIsFrozen`, between the SHA-1 and the compression names (magic 0xcd from the end), and all three of its paks have the index frozen (a memory image of `FPakFile`, UTF-16 names). `uepak.py` read only 4, 7, 8 and 11, and `unreal_paks` swallowed the footer error, so the split reported `shaders: 0` with no `[RED]`. With this change the split reads the two shader code archives in `pakchunk0` (36,338 shaders).
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/gfx/tools/uepak.py` | 8 | version 9 footer (`magic_back` 0xcd, `footer` names one byte later); `frozen()` and `frozen_index()` (the frozen index, layout as CUE4Parse reads it, every pointer and count checked); `Pak` reads a frozen index; `inline_shaders` returns False for a v9 pak whose index names `.ushaderbytecode`, None for one with no `.uexp`; `job(pak_decode=)` for archives the pak compressed with the game's codec (LZ5); `unreal_paks` prints `[RED]` for a file with the pak magic in its last 0x100 bytes whose footer is not read (`magic_near_end`) | `PEANUTS`, `PEANUTS begin`/`end` |
+| `dm/gfx/tools/ue_ondevice.py` | 1 | `decode` passes a lazy `pak_decode` to `uepak.job`: the game host (or the `DM_OODLE_OOZ` worker) starts on the first such block only; a clear ValueError without a decoder | `PEANUTS` |
+| `dm/tools/tests/test_uepak_v9.py` | new | synthetic v9 paks, legacy and frozen index, stored / Zlib / stub-LZ5 entries, a v2 archive with LZ4 shaders: footer, frozen flag, `Pak.read`, `job` + `finish`, `ue_ondevice.decode` with a stub `DM_OODLE_OOZ` worker, the no-decoder error, movie paks, a damaged image, the new `[RED]` | `PEANUTS:` in the docstring |
+
+Not in the shader chain (`VK_FILES`): no library rebuild. Upstream candidate: yes (a reader gap any UE 4.25 title with a frozen index has).

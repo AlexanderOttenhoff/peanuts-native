@@ -89,7 +89,15 @@ def decode(romfs, main_nso, out):
             # which only raises once it knows n > 0); without this check DeviceOodle ran Popen on an empty command and failed with a confusing OSError/FileNotFoundError
             if not cmd or not lib or not mods: raise ValueError('Oodle-compressed shaders and no host to decode them (DM_UE_HOST, DM_UE_HOST_LIB, DM_UE_MODULES)')
             dec = Host(cmd, lib, mods)   # PEANUTS: DM_OODLE_OOZ, above
-        listing, n = uepak.job(romfs, main_nso, work, decode=dec)
+        # PEANUTS: an archive the pak itself compressed with the game's codec (One Piece Odyssey: pak version 9, LZ5 and Zlib) needs the decoder already for uepak.job: started on
+        # its first block only, so a game whose archives are stored or Zlib never starts it
+        lazy = {}
+        def pak_decode(c, k):
+            if not cmd or not lib or not mods: raise ValueError('an LZ5- or Oodle-compressed shader code archive in a pak and no host to decode it (DM_UE_HOST, DM_UE_HOST_LIB, DM_UE_MODULES)')
+            if 'h' not in lazy: lazy['h'] = dec or Host(cmd, lib, mods)
+            return lazy['h'](c, k)
+        try: listing, n = uepak.job(romfs, main_nso, work, decode=dec, pak_decode=pak_decode)
+        finally: dec = dec or lazy.get('h')
         if not listing: raise ValueError(f'the RomFS has Unreal paks, but none under {romfs} holds a shader code archive')
         print('ue: ' + '; '.join(f'{x["name"]} {x["shaders"]:,} shaders' + (f' ({x["compression"]})' if x.get('compression') else '') for x in listing)
               + (f'; decoding {n:,} with ' + (lib if ooz else f'the game\'s Oodle in {lib}') if n else ''), flush=True)
