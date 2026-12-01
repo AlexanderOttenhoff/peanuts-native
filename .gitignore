@@ -33,6 +33,10 @@ games/*/cb_extent.tsv
 # Written before the rename (the packer scripts still read it)
 /.bananative-env
 
+# Local game work dirs (dumps, .nup, extracted code/RomFS): never committed, per NEW-GAME.md
+/cadence-work/
+/*-work/
+
 # Internal notes: kept in the private repository only
 /internal/
 HANDOFF*.md
