@@ -14,10 +14,6 @@ dm/games/*/cb_extent.tsv
 # The packer environment scripts/bananative.command / .bat uses (a local path)
 /.bananative-env
 
-# Local game work dirs (dumps, .nup, extracted code/RomFS): never committed, per NEW-GAME.md
-/cadence-work/
-/*-work/
-
 # Internal notes: kept in the private repository only
 /internal/
 HANDOFF*.md
