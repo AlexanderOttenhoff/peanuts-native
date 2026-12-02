@@ -11,6 +11,8 @@ The packed version is 262144, from the update `FINAL FANTASY [01000EA014150800][
 
 ## Builds
 
+`v196608` (2025-03-11) and `v262144` (2025-10-08, packaged) both report display version 1.2.0, and their `main`/`subsdk0`/`sdk` build IDs are byte-identical:
+
 | Module | Build ID |
 |---|---|
 | `main` | `6b0bd4f481c4114952b2702defc18bcd` |
@@ -18,6 +20,8 @@ The packed version is 262144, from the update `FINAL FANTASY [01000EA014150800][
 | `sdk` | `2aef2cffb104ee7c9e212fd2f4c731e9` |
 
 These are the generated survey's values, taken from the PE PDB GUID plus `dbiRVA`: the game ships no IL2CPP metadata, so the survey had no IL2CPP build id to take. The display version of `v262144` is 1.2.0 (the update is labelled `Up v1.2.0_5`).
+
+Since both builds produce identical module hashes, Nintendo's October patch changed nothing code-side for this title — most likely a ratings re-classification re-stamp (the kind that repackages a title without touching its code) rather than a real content update. The game was tested and played on `v196608`; `v262144` is what's registered and packaged since it's the one that was dumped as an update file. FFII-VI (siblings in this PR) only have a March dump each, so the same conclusion is inferred for them by pattern, not independently verified — see each profile's own Builds section.
 
 ## Shaders
 
