@@ -517,3 +517,14 @@ check and the upstream edit list are gone with it.
   2.0.2 with one byte changed stops with its name, where upstream main wrote a `.nup` from it. Numbers: `dm/peanuts/import/HOOKS.md`.
   2026-11-28: a compressed RomFS's hash levels are sized for its decompressed data, the hashes past its stored data zeros; only a level's blocks that hold
   hashes in use are checked now (a good Echoes of Wisdom base was refused as damaged at level 5). Round 64's follow-up.
+- 2026-12-07 (phone bridge, stage 1 of the live companion: the page on a phone while the game runs on a single-screen handheld): `dm/peanuts/peanuts_bridge.c`
+  serves the runtime's page over an insecure WebSocket (`ws://<console>:8765/v1`, protocol v1: `docs/PROTOCOL.md` in the totk-map repository) when the
+  title's new Companion row **Serve to a phone** is on (launcher: `PN_BRIDGE_PORT`, `dev.peanuts.Companion.env`). The lifted runtime is unchanged. The
+  sink's changed boxes are copied into the bridge's own page and sent as lossless QOI (or raw RGBA). Each viewer has one dirty rectangle, and a frame is made only
+  when its socket took the last one and fewer than 2 are unacknowledged, so a slow viewer gets fewer, larger boxes and the drawing thread never waits. A viewer that
+  says `view shown` (and pings every 500 ms) counts as showing the page beside the launcher's own window (`rt_thread`). While it shows, its panel is the
+  runtime's (`rt_panel_apply`; the launcher's touches are scaled to it). Its touches go to `pn_rt_touch` with ids of their own, and a finger still down is lifted
+  when it goes. Haptics and suspend/resume go to it as messages. The in-game menu gets a **Phone viewer** row with the address to type in. The 30 s tick
+  line now also has the drawing thread's (DSModRedraw) CPU, the process's resident memory, and while serving the frames, kB/s, boxes and encode time.
+  Tests: `dm/host/tests/t_peanuts_bridge.c` (QOI against a decoder, the handshake, flow control, presence, panel, touches; clean under TSan and ASan),
+  `t_peanuts_host` unchanged. The CLI inspector is totk-map's `tools/companion-inspect.py`. **Not built or run on a device yet.**
