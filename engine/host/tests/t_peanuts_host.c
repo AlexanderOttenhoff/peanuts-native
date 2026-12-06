@@ -13,6 +13,7 @@
 #include <sys/prctl.h>
 #include <sys/uio.h>
 #include "../../peanuts/peanuts.c"
+#include "../../peanuts/peanuts_bridge.c"   // the phone bridge: off here (no PN_BRIDGE_PORT); t_peanuts_bridge tests it
 // the overlay graph (peanuts_frametime.c, peanuts_graph.c) has tests of its own (t_peanuts_frametime, t_peanuts_graph); built as if for Android those files want jni.h
 void pn_ft_note(void) {}
 void pn_graph_frame(void) {}
