@@ -591,6 +591,7 @@ int pn_bridge_start(int port, const PnBridgeInfo *info, const PnBridgeHost *host
     if (pthread_create(&th, &at, br_bridge_thread, NULL)) { atomic_store(&br_running, 0); close(fd); BR.listen_fd = -1; pthread_attr_destroy(&at); return -1; }
     pthread_attr_destroy(&at);
     BLOG("phone bridge: listening on port %d (ws://<this device>:%d/v1, no pairing: anyone on this network can connect)", port, port);
+    { char st[600]; pn_bridge_stats(st, sizeof st); }   // the statistics' starting point: the host's first 30 s line then has its rates (it gave 0.0 kB/s)
     return 0;
 }
 
