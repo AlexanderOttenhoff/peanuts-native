@@ -22,6 +22,8 @@ void nxhost_peanuts_present(int shown);
 int nxhost_peanuts_rt_state(void);
 #pragma weak nxhost_peanuts_haptic
 int nxhost_peanuts_haptic(float *amplitude, int *ms, int *respect_system, int *kind);
+#pragma weak nxhost_peanuts_bridge
+void nxhost_peanuts_bridge(int *port, int *clients, int *showing);
 
 JNIEXPORT jstring JNICALL Java_dev_peanuts_Bridge_snapshot(JNIEnv *env, jclass cls) {
     (void)cls;
@@ -76,6 +78,14 @@ JNIEXPORT void JNICALL Java_dev_peanuts_Bridge_present(JNIEnv *env, jclass cls, 
 JNIEXPORT jint JNICALL Java_dev_peanuts_Bridge_rtState(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     return nxhost_peanuts_rt_state ? nxhost_peanuts_rt_state() : 0;
+}
+
+// The phone bridge as port << 16 | showing << 8 | clients (0: not serving; peanuts.h nxhost_peanuts_bridge)
+JNIEXPORT jint JNICALL Java_dev_peanuts_Bridge_phoneBridge(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    int port = 0, clients = 0, showing = 0;
+    if (nxhost_peanuts_bridge) nxhost_peanuts_bridge(&port, &clients, &showing);
+    return (port & 0xffff) << 16 | (showing & 0xff) << 8 | (clients & 0xff);
 }
 
 // One pending haptic pulse packed as kind(4 bits) << 25 | respect_system << 24 | amplitude(8 bits, 1..255) << 16 | ms(16 bits, 1..65535); 0 when there is

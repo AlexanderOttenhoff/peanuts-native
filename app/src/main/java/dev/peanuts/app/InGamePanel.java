@@ -103,6 +103,13 @@ public final class InGamePanel {
             menu.close(() -> dev.peanuts.companion.ArrangeScreens.open(a));
         });
         rows.add(arrangeRow);
+        // The phone viewer's address while the title serves to a phone (dev.peanuts.companion.Companion.phoneStatus); a tap reads it again
+        if (dev.peanuts.companion.Companion.phoneInMenu(a)) {
+            GameMenu.Item[] phoneRow = new GameMenu.Item[1];
+            phoneRow[0] = new GameMenu.Item("display", "Phone viewer", false, () -> phoneRow[0].value(dev.peanuts.companion.Companion.phoneStatus(), false));
+            phoneRow[0].value(dev.peanuts.companion.Companion.phoneStatus(), false);
+            rows.add(phoneRow[0]);
+        }
         quickRow = new GameMenu.Item("panel", "Quick menu", true, () -> quick(a, true, padOpened));
         rows.add(quickRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
