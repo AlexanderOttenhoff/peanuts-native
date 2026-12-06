@@ -39,12 +39,14 @@ typedef struct { uint64_t addr; uint64_t last; } cand_t;
 #include "peanuts_frametime.h"
 #include "peanuts_graph.h"
 #include "peanuts_audiosync.h"
+#include "peanuts_bridge.h"   // the page streamed to a phone (the live companion protocol; off unless the launcher sets PN_BRIDGE_PORT)
 #include <time.h>
 __attribute__((weak)) int nvn_game_fps(void);   // dm/gfx/nvn/hle_nvn.c: the game's own frame rate (60, 30 on present interval 2, or the host's cap)
 static void rt_tick(void);   // the companion runtime, below
 static PnRt *_Atomic g_rt;   // set once (rt_start, on the presenting thread); read by the tick thread, the page's UI thread (touch, presence) and the lifecycle's thread
 static void rt_ui_publish(void *u, uint32_t w, uint32_t h, const uint32_t *px);
 static void rt_ui_publish_partial(void *u, uint32_t w, uint32_t h, const uint32_t *px, const int32_t r[4]);
+static void rt_ui_clear(void *u);
 
 static chain_t g_chains[MAX_CHAINS];
 static int g_nchains;
@@ -617,6 +619,7 @@ static void rt_haptic(void *u, float amplitude_0_1, uint32_t ms, int respect_sys
     pthread_mutex_lock(&g_haptic_mu);
     g_haptic_amp = amplitude_0_1; g_haptic_ms = (int)ms; g_haptic_respect = respect_system; g_haptic_kind = kind; g_haptic_pending = 1;   // latest wins: the runtime itself allows at most one per tick
     pthread_mutex_unlock(&g_haptic_mu);
+    pn_bridge_haptic(amplitude_0_1, ms, respect_system, kind);   // and to a phone viewer (nothing while the bridge is off)
 }
 int nxhost_peanuts_haptic(float *amplitude, int *ms, int *respect_system, int *kind) {
     int got;
@@ -754,10 +757,16 @@ static void rt_pad_read(void *u, uint32_t *npad, uint64_t *buttons, int32_t axes
 // (peanuts_lifecycle, the launcher's thread): the tick thread makes no tick then, as Eden's timing stops with its emulation. All three are atomics
 static _Atomic int g_present_told = 1, g_rt_suspended;
 static _Atomic int g_panel_w, g_panel_h;   // the page view's size in pixels as the launcher told it (0: not told), any thread
+// The panel the runtime has now (rt_panel_apply): a phone viewer's while one shows the page and told its size, else the launcher's (1240 x 1080 until it tells)
+static _Atomic uint32_t g_panel_eff_w, g_panel_eff_h;
+static pthread_mutex_t g_panel_mu = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t g_rt_title; static char g_rt_build[80], g_rt_package[160];   // the loaded package, for the phone bridge (rt_start)
+#define PN_BRIDGE_RUNTIME 25   // mods/mod_runtime.h DualScreenRuntimeVersion, told to a phone viewer (peanuts/scripts/check-runtime-version.sh keeps the two equal)
 static _Atomic int64_t g_page_asked_ms;
 void peanuts_lifecycle(int suspended) {   // android/input_android.c suspend_apply: after the game was told to stop, and before it runs again
     atomic_store(&g_rt_suspended, suspended != 0);
     if (g_rt) pn_rt_lifecycle(g_rt, suspended);   // the mailbox epoch moves on at both, as on Eden
+    pn_bridge_game(suspended ? "suspended" : "resumed");
 }
 
 static void rt_start(void) {
@@ -831,7 +840,7 @@ static void rt_start(void) {
               if (!dm_account_start_save_dir(base, sd, sizeof sd)) { LOG("[peanuts] companion: the save folder is the starting user's, %s", sd); c.save_dir = sd; } } } }
     c.memory.read = rt_mem_read; c.memory.write = rt_mem_write; c.memory.pointer_at = rt_mem_pointer; c.memory.heap_range = rt_heap_range;
     c.pad.set_button = rt_pad_button; c.pad.set_stick = rt_pad_stick; c.pad.read = rt_pad_read;
-    c.ui.publish_ui = rt_ui_publish; c.ui.publish_ui_partial = rt_ui_publish_partial;
+    c.ui.publish_ui = rt_ui_publish; c.ui.publish_ui_partial = rt_ui_publish_partial; c.ui.clear_ui = rt_ui_clear;
     c.haptics.pulse = rt_haptic;
     c.helper.code_rewritten = rt_code_rewritten; c.helper.slot18_offset = (uint32_t)plat_slot_key_entry(PLAT_SLOT_K18); c.helper.code_block = rt_code_block; c.helper.text_end = m->text_end;   // a package's load plan: rt/peanuts_helper.cpp
     static char sites[900];
@@ -840,6 +849,12 @@ static void rt_start(void) {
     c.log = rt_log; c.log_level = 2;
     { static int hooked; if (!hooked) { hooked = 1; dm_fault_hook_register(rt_read_fault); } }   // before the first read (rt_copy)
     g_rt = pn_rt_create(&c);
+    if (g_rt) {   // for the phone bridge's welcome (rt_thread)
+        g_rt_title = title;
+        snprintf(g_rt_build, sizeof g_rt_build, "%s", c.build_id_hex);
+        const char *slash = strrchr(dir, '/'); snprintf(g_rt_package, sizeof g_rt_package, "%s", slash ? slash + 1 : dir);
+        atomic_store(&g_panel_eff_w, c.panel_w); atomic_store(&g_panel_eff_h, c.panel_h);
+    }
     if (g_rt) atomic_store(&dm_pad_gate, rt_pad_gate);   // from now on the game's pad reads pass the runtime's gate (a no-op until a package turns controller focus on)
     atomic_store(&g_rt_state, g_rt ? 1 : 3);
     __android_log_print(ANDROID_LOG_INFO, "peanuts", "companion package %s (title %016" PRIx64 ", build %s, romfs %s): %s", dir, title, m->build_id,
@@ -860,8 +875,34 @@ static void rt_ui_rect(uint32_t w, uint32_t h, const uint32_t *px, int x0, int y
     }
     pthread_mutex_unlock(&g_frame_mu);
 }
-static void rt_ui_publish(void *u, uint32_t w, uint32_t h, const uint32_t *px) { (void)u; rt_ui_rect(w, h, px, 0, 0, (int)w, (int)h); }
-static void rt_ui_publish_partial(void *u, uint32_t w, uint32_t h, const uint32_t *px, const int32_t r[4]) { (void)u; rt_ui_rect(w, h, px, r[0], r[1], r[2], r[3]); }
+// Each publish also goes to the phone bridge, which keeps its own copy of the page (nothing while it is off)
+static void rt_ui_publish(void *u, uint32_t w, uint32_t h, const uint32_t *px) { (void)u; rt_ui_rect(w, h, px, 0, 0, (int)w, (int)h); pn_bridge_publish(w, h, px, 0, 0, (int)w, (int)h); }
+static void rt_ui_publish_partial(void *u, uint32_t w, uint32_t h, const uint32_t *px, const int32_t r[4]) { (void)u; rt_ui_rect(w, h, px, r[0], r[1], r[2], r[3]); pn_bridge_publish(w, h, px, r[0], r[1], r[2], r[3]); }
+static void rt_ui_clear(void *u) { (void)u; pn_bridge_clear(); }   // the launcher's page keeps its last frame, as before this callback was set
+
+// The runtime's panel: a phone viewer's while one shows the page and told its size (pn_bridge_panel), else the launcher's page view's. From the tick thread every
+// tick and from the launcher when its view's size changes
+static void rt_panel_apply(void) {
+    uint32_t w = 0, h = 0;
+    if (!pn_bridge_panel(&w, &h)) { w = (uint32_t)atomic_load(&g_panel_w); h = (uint32_t)atomic_load(&g_panel_h); if (!w || !h) { w = 1240; h = 1080; } }
+    pthread_mutex_lock(&g_panel_mu);
+    if (w != atomic_load(&g_panel_eff_w) || h != atomic_load(&g_panel_eff_h)) {
+        atomic_store(&g_panel_eff_w, w); atomic_store(&g_panel_eff_h, h);
+        if (g_rt) pn_rt_set_panel(g_rt, w, h);
+        if (pn_bridge_running()) __android_log_print(ANDROID_LOG_INFO, "peanuts", "companion: the panel is %u x %u (%s)", w, h, pn_bridge_panel(&w, &h) ? "a phone viewer's" : "this device's page");
+    }
+    pthread_mutex_unlock(&g_panel_mu);
+}
+
+// A finger on a phone viewer, in page pixels: to the runtime in the panel's pixels (pn_rt_touch scales the panel to the page)
+static void rt_bridge_touch(uint32_t id, float x, float y, int down) {
+    PnRt *rt = g_rt; if (!rt) return;
+    pthread_mutex_lock(&g_frame_mu); uint32_t fw = g_frame_w, fh = g_frame_h; pthread_mutex_unlock(&g_frame_mu);
+    uint32_t pw = atomic_load(&g_panel_eff_w), ph = atomic_load(&g_panel_eff_h);
+    if (fw && fh && pw && ph) { x = x * (float)pw / (float)fw; y = y * (float)ph / (float)fh; }
+    if (x < 0) x = 0; if (y < 0) y = 0;
+    pn_rt_touch(rt, id, (uint32_t)x, (uint32_t)y, down);
+}
 
 // The runtime ticks on a thread of its own at the rate it counts with, 60 a second (PN_RT_TICK_HZ; Eden: a 60 Hz timing event), whatever the game's frame rate is and
 // whether or not it presents. It ticked on presents, at most every 25 ms (about 30 Hz, 20 Hz with no present): everything the runtime counts in ticks then took twice as
@@ -878,6 +919,13 @@ static void *rt_thread(void *arg) {
     // the patch went in beside the running game (seen on a device). This thread is none of the game's and none the game waits for
     rt_start();
     if (!g_rt) return NULL;
+    // The phone bridge, when the title's "Serve to a phone" is on (the launcher sets PN_BRIDGE_PORT): a viewer that shows the page keeps the runtime drawing
+    { const char *bp = getenv("PN_BRIDGE_PORT"); int port = bp ? atoi(bp) : 0;
+      if (port > 0 && port < 65536) {
+          PnBridgeInfo bi = {g_rt_title, g_rt_build, g_rt_package, PN_BRIDGE_RUNTIME};
+          PnBridgeHost bh = {rt_bridge_touch};
+          pn_bridge_start(port, &bi, &bh);
+      } }
     const int64_t period = 1000000000 / PN_RT_TICK_HZ;
     int64_t next = mono_ns(), stat_at = next, busy = 0, longest = 0; unsigned ticks = 0, hidden = 0;
     int shown = 1;   // as pn_rt_create leaves it
@@ -899,7 +947,9 @@ static void *rt_thread(void *arg) {
         // page, ends controller focus and releases held fingers (pn_rt_set_present). A launcher that never tells is handled by the polls alone.
         // Only this thread tells the runtime (shown is what it was last told): the launcher's call stores its word and no more, so the two cannot disagree. It did
         // call pn_rt_set_present itself for a hide; one that came while the game was suspended left the runtime hidden and this thread believing "shown" for good
-        int want = atomic_load(&g_present_told) && ms - atomic_load(&g_page_asked_ms) < 1500;
+        // A phone viewer that shows the page counts too (pn_bridge_shown: it said so and was heard from in the last 1.5 s)
+        int want = (atomic_load(&g_present_told) && ms - atomic_load(&g_page_asked_ms) < 1500) || pn_bridge_shown(ms);
+        rt_panel_apply();
         if (want != shown) {
             shown = want; pn_rt_set_present(g_rt, shown);
             __android_log_print(ANDROID_LOG_INFO, "peanuts", "companion: the page is %s", shown ? "shown" : "not shown: the runtime only keeps a module that asked for it ticking");
@@ -911,9 +961,10 @@ static void *rt_thread(void *arg) {
         if (t1 - stat_at >= 30000000000ll) {
             uint64_t stops = 0, failed = 0, stop_us = 0; pn_rt_stop_stats(&stops, &failed, &stop_us);
             char rds[1600]; rt_read_stats(rds, sizeof rds, ticks);
-            LOG("[peanuts] companion ticks: %u in %.1f s (%u with the page not shown), %.2f ms each on average, longest %.2f ms, %.1f%% of one core; the game's threads stopped for writes %llu times since the start (%llu given up), longest %.2f ms%s",
+            char brs[600]; pn_bridge_stats(brs, sizeof brs);   // the drawing thread's CPU, resident memory, and the phone bridge's frames while it serves
+            LOG("[peanuts] companion ticks: %u in %.1f s (%u with the page not shown), %.2f ms each on average, longest %.2f ms, %.1f%% of one core; the game's threads stopped for writes %llu times since the start (%llu given up), longest %.2f ms%s%s",
                 ticks, (t1 - stat_at) / 1e9, hidden, ticks ? busy / 1e6 / ticks : 0.0, longest / 1e6, 100.0 * busy / (double)(t1 - stat_at),
-                (unsigned long long)stops, (unsigned long long)failed, stop_us / 1e3, rds);
+                (unsigned long long)stops, (unsigned long long)failed, stop_us / 1e3, rds, brs);
             stat_at = t1; busy = longest = 0; ticks = hidden = 0;
         }
     }
@@ -976,15 +1027,25 @@ int nxhost_peanuts_frame(void *out_rgba, int w, int h) {
 
 void nxhost_peanuts_frame_again(void) { pthread_mutex_lock(&g_frame_mu); if (g_frame) g_frame_new = 1; pthread_mutex_unlock(&g_frame_mu); }   // (peanuts.h)
 
-void nxhost_peanuts_touch(int id, float x, float y, int down) { if (g_rt && x >= 0 && y >= 0) pn_rt_touch(g_rt, (uint32_t)id, (uint32_t)x, (uint32_t)y, down); }
+void nxhost_peanuts_touch(int id, float x, float y, int down) {
+    if (!g_rt || x < 0 || y < 0) return;
+    // In the launcher's page view's pixels; while a phone viewer's panel is the runtime's (rt_panel_apply), scaled to that one
+    uint32_t lw = (uint32_t)atomic_load(&g_panel_w), lh = (uint32_t)atomic_load(&g_panel_h), ew = atomic_load(&g_panel_eff_w), eh = atomic_load(&g_panel_eff_h);
+    if (!lw || !lh) { lw = 1240; lh = 1080; }
+    if (ew && eh && (ew != lw || eh != lh)) { x = x * (float)ew / (float)lw; y = y * (float)eh / (float)lh; }
+    pn_rt_touch(g_rt, (uint32_t)id, (uint32_t)x, (uint32_t)y, down);
+}
 
 // The page view's size in pixels (the launcher, when the view is laid out and when it changes). From then on touches are in these pixels (pn_rt_touch scales panel
 // pixels to the page), where before they were in page pixels over the fixed 1240 x 1080
 void nxhost_peanuts_panel(int w, int h) {
     if (w <= 0 || h <= 0) return;
     atomic_store(&g_panel_w, w); atomic_store(&g_panel_h, h);
-    if (g_rt) pn_rt_set_panel(g_rt, (uint32_t)w, (uint32_t)h);
+    rt_panel_apply();   // the runtime takes it unless a phone viewer's panel is in force
 }
+
+// The phone bridge for the launcher's in-game Companion row: the port it listens on (0: off), viewers connected and showing the page
+void nxhost_peanuts_bridge(int *port, int *clients, int *showing) { pn_bridge_state(port, clients, showing); }
 
 // The page's window is shown (1) or gone (0), told by the launcher (dev.peanuts.CompanionPresentation onStart / onStop, dev.peanuts.Companion away / back). The tick
 // thread puts it together with the window's polls and tells the runtime (rt_thread); a finger that was down when the window went is released then
