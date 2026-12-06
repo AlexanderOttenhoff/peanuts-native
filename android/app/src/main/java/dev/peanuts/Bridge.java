@@ -26,6 +26,8 @@ public final class Bridge {
     public static native void battery(int percent, boolean charging);
     /** 0 still deciding, 1 a companion package loaded, 2 none for this title, 3 found but refused (logcat "peanuts" says why). */
     public static native int rtState();
+    /** The phone bridge (dm/peanuts/peanuts_bridge.c), packed: port &lt;&lt; 16 | viewers showing the page &lt;&lt; 8 | viewers connected; port 0 = not serving. */
+    public static native int phoneBridge();
     /** One pending haptic pulse, packed (see peanuts_jni.c): kind(4 bits) &lt;&lt; 25 | respect_system &lt;&lt; 24 | amplitude(1..255) &lt;&lt; 16 | ms(1..65535); 0 = none to play. */
     public static native int haptic();
     /** The newest game frame times in ms into out, oldest first: how many were written (0 before the first frame; dm/peanuts/peanuts_jni.c) */

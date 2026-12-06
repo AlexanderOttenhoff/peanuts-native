@@ -641,8 +641,36 @@ public final class Companion {
 
     /** The game's launch environment: PN_COMPANION=off when the title's Second screen is Off, so the host loads no companion at all (dm/peanuts/peanuts.c rt_start) */
     public static void env(android.content.Context c, String titleId, java.util.List<String> env) {
-        if (!CompanionSection.secondScreen(c, titleId).equals(CompanionSection.OFF)) return;
+        if (!CompanionSection.secondScreen(c, titleId).equals(CompanionSection.OFF)) {
+            // Serve to a phone: the host listens for a phone viewer on this port (dm/peanuts/peanuts_bridge.c)
+            if (CompanionSection.phoneViewer(c, titleId)) env.add("PN_BRIDGE_PORT=" + CompanionSection.PHONE_VIEWER_PORT);
+            return;
+        }
         for (String s : env) if (s.startsWith("PN_COMPANION=")) return;
         env.add("PN_COMPANION=off");
+    }
+
+    /** Whether the in-game menu has a Phone viewer row: the title serves to a phone and its companion loads */
+    public static boolean phoneInMenu(Activity game) {
+        String id = titleId(game);
+        return CompanionSection.phoneViewer(game, id) && !CompanionSection.secondScreen(game, id).equals(CompanionSection.OFF);
+    }
+
+    /** The Phone viewer row's value: the address to type into the viewer and how many viewers are connected, or why there is none */
+    public static String phoneStatus() {
+        int s;
+        try { s = Bridge.phoneBridge(); } catch (UnsatisfiedLinkError e) { return "Still loading"; }
+        int port = s >>> 16, clients = s & 0xff, showing = (s >> 8) & 0xff;
+        if (port == 0) return Bridge.rtStateSafe() == Bridge.RT_PENDING ? "Still loading" : "Not serving (see the log)";
+        String ip = null;
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (java.net.InetAddress a : java.util.Collections.list(ni.getInetAddresses()))
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress() && (ip == null || ni.getName().startsWith("wlan"))) ip = a.getHostAddress();
+            }
+        } catch (java.net.SocketException | RuntimeException ignored) {}
+        String where = (ip != null ? ip : "this device's address") + ":" + port;
+        return clients == 0 ? where + " · no viewer" : where + " · " + clients + (clients == 1 ? " viewer" : " viewers") + (showing > 0 ? ", showing" : "");
     }
 }
