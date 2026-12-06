@@ -32,8 +32,20 @@ if [ -z "$java" ]; then
     exit 1
 fi
 
+# The phone bridge tells a viewer the runtime's number too (dm/peanuts/peanuts.c PN_BRIDGE_RUNTIME, plain C: it cannot include the C++ header)
+host="dm/peanuts/peanuts.c"
+bridge="$(grep -E '^#define PN_BRIDGE_RUNTIME [0-9]+' "$host" | sed -E 's/^#define PN_BRIDGE_RUNTIME ([0-9]+).*/\1/' | head -1)"
+if [ -z "$bridge" ]; then
+    echo "check-runtime-version.sh: no \"#define PN_BRIDGE_RUNTIME <N>\" line found in $host" >&2
+    exit 1
+fi
+if [ "$bridge" != "$native" ]; then
+    echo "MISMATCH: DualScreenRuntimeVersion ($header) = $native, but PN_BRIDGE_RUNTIME ($host) = $bridge" >&2
+    exit 1
+fi
+
 if [ "$native" = "$java" ]; then
-    echo "OK: DualScreenRuntimeVersion ($header) == RUNTIME_VERSION ($installer) == $native"
+    echo "OK: DualScreenRuntimeVersion ($header) == RUNTIME_VERSION ($installer) == PN_BRIDGE_RUNTIME ($host) == $native"
     exit 0
 fi
 
