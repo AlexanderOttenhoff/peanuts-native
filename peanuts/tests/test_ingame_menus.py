@@ -101,8 +101,10 @@ class Menus(unittest.TestCase):
         b = (LAUNCHER / 'InGamePanel.java').read_text(encoding='utf-8')
         rows = re.findall(r'new GameMenu\.Item\("([\w-]+)", "([^"]+)"', b)
         # Companion only on a device without a second screen of its own, for a game with one (#1013)
-        self.assertEqual([t for _, t in rows], ['Back to the game', 'Pause the game', 'Companion', 'Arrange screens', 'Quick menu', 'Back up the save', 'Button mapping', 'Share log', 'Stop the game'])
+        # Phone viewer only while the game serves its companion to a phone (Serve to a phone, dm/peanuts/peanuts_bridge.c): the address to type in
+        self.assertEqual([t for _, t in rows], ['Back to the game', 'Pause the game', 'Companion', 'Arrange screens', 'Phone viewer', 'Quick menu', 'Back up the save', 'Button mapping', 'Share log', 'Stop the game'])
         self.assertIn('if (dev.peanuts.Companion.inMenu(a)) {', b)
+        self.assertIn('if (dev.peanuts.Companion.phoneInMenu(a)) {', b)
         for icon, _ in rows:
             self.assertTrue((RES / 'drawable' / f'pis_{icon.replace("-", "_")}.xml').is_file(), f'the solid icon {icon}')
         gm = (INGAME / 'GameMenu.java').read_text(encoding='utf-8')
