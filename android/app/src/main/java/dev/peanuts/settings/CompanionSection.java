@@ -185,7 +185,7 @@ public final class CompanionSection {
             // A pack built before the app kept the game's original code, which the last start could not add: the companion works with less, and only this row says so
             if (have != null && packNotice != null) body.addView(ui.setting("⚠️", packNotice[0], packNotice[1], null), SectionUi.lp(0, 0));
             String ss = secondScreen(c, titleId);
-            body.addView(ui.setting("📱", "Second screen", ss.equals(OFF) ? "Off: the companion does not load" : dev.peanuts.Companion.hasSecondDisplay(c) ? "On: the companion shows on the second screen" : "On: Companion in the in-game menu opens it",
+            body.addView(ui.setting("📱", "Second screen", ss.equals(OFF) ? (phoneViewer(c, titleId) ? "Off: not on this device. It still loads for the phone" : "Off: the companion does not load") :dev.peanuts.Companion.hasSecondDisplay(c) ? "On: the companion shows on the second screen" : "On: Companion in the in-game menu opens it",
                     v -> new AlertDialog.Builder(c).setTitle("Second screen").setSingleChoiceItems(new String[] {"On", "Off"}, ss.equals(OFF) ? 1 : 0, (d, w) -> {
                         dev.peanuts.ui.Feel.picked(d);
                         secondScreen(c, titleId, w == 1 ? OFF : PHYSICAL);
@@ -194,8 +194,9 @@ public final class CompanionSection {
                     }).setNegativeButton("Cancel", null).show()), SectionUi.lp(0, 0));
             // Serve to a phone: no pairing yet, so anyone on the same network can connect and tap the companion's buttons (which may press buttons or change the game)
             boolean phone = phoneViewer(c, titleId);
-            body.addView(ui.setting("📲", "Serve to a phone", !phone ? "Off" : ss.equals(OFF) ? "On, but the companion does not load (Second screen is Off)"
-                            : "On: a phone viewer connects to port " + PHONE_VIEWER_PORT + " while the game runs. No pairing yet: anyone on this network can connect",
+            body.addView(ui.setting("📲", "Serve to a phone", !phone ? "Off"
+                            : "On: a phone viewer connects to port " + PHONE_VIEWER_PORT + " while the game runs" + (ss.equals(OFF) ? ", and only the phone shows the companion" : "")
+                            + ". No pairing yet: anyone on this network can connect",
                     v -> new AlertDialog.Builder(c).setTitle("Serve to a phone").setSingleChoiceItems(new String[] {"Off", "On"}, phone ? 1 : 0, (d, w) -> {
                         dev.peanuts.ui.Feel.picked(d);
                         phoneViewer(c, titleId, w == 1);

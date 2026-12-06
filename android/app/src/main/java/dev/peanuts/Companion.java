@@ -641,19 +641,17 @@ public final class Companion {
 
     /** The game's launch environment: PN_COMPANION=off when the title's Second screen is Off, so the host loads no companion at all (dm/peanuts/peanuts.c rt_start) */
     public static void env(android.content.Context c, String titleId, java.util.List<String> env) {
-        if (!CompanionSection.secondScreen(c, titleId).equals(CompanionSection.OFF)) {
-            // Serve to a phone: the host listens for a phone viewer on this port (dm/peanuts/peanuts_bridge.c)
-            if (CompanionSection.phoneViewer(c, titleId)) env.add("PN_BRIDGE_PORT=" + CompanionSection.PHONE_VIEWER_PORT);
-            return;
-        }
+        // Serve to a phone: the host listens for a phone viewer on this port (dm/peanuts/peanuts_bridge.c). The companion loads for it even with Second screen
+        // Off, which then only keeps the page off this device's own screens (decide() shows nothing, no in-game Companion row): the phone alone shows it
+        if (CompanionSection.phoneViewer(c, titleId)) { env.add("PN_BRIDGE_PORT=" + CompanionSection.PHONE_VIEWER_PORT); return; }
+        if (!CompanionSection.secondScreen(c, titleId).equals(CompanionSection.OFF)) return;
         for (String s : env) if (s.startsWith("PN_COMPANION=")) return;
         env.add("PN_COMPANION=off");
     }
 
-    /** Whether the in-game menu has a Phone viewer row: the title serves to a phone and its companion loads */
+    /** Whether the in-game menu has a Phone viewer row: the title serves to a phone (its companion loads for that, whatever Second screen says) */
     public static boolean phoneInMenu(Activity game) {
-        String id = titleId(game);
-        return CompanionSection.phoneViewer(game, id) && !CompanionSection.secondScreen(game, id).equals(CompanionSection.OFF);
+        return CompanionSection.phoneViewer(game, titleId(game));
     }
 
     /** The Phone viewer row's value: the address to type into the viewer and how many viewers are connected, or why there is none */
