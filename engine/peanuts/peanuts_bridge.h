@@ -26,18 +26,25 @@ typedef struct PnBridgeInfo {   // for the welcome message; strings are copied
     const char *build_id;   // hex
     const char *package;    // the package folder's name
     int runtime;            // DualScreenRuntimeVersion
+    const char *token;      // the console's pairing code (the QR code's k, PN_BRIDGE_TOKEN): a hello without it is refused. NULL or "": no code is asked for
 } PnBridgeInfo;
 
-// Starts listening on every interface at `port` (thread "pn-bridge"). 0 on success, -1 when the socket could not be made (logged). Once per process
+#define PN_BRIDGE_TOKEN_MAX 64   // longest code taken; only base64url and hex characters ([A-Za-z0-9_-])
+
+// Starts listening on every interface at `port` (thread "pn-bridge"). 0 on success, -1 when the socket could not be made or the token is not a code of
+// PN_BRIDGE_TOKEN_MAX [A-Za-z0-9_-] characters at most (logged). Once per process
 int pn_bridge_start(int port, const PnBridgeInfo *info, const PnBridgeHost *host);
 int pn_bridge_running(void);
+// A new pairing code while serving (the launcher's New code): hellos must carry it from now on, and every viewer let in with the old one gets error
+// "token" and is closed. -1 when it is not a code (empty, too long, other characters); nothing changes then. Any thread
+int pn_bridge_token(const char *token);
 
 // From the runtime's sink (its drawing thread): the whole page is w x h ARGB words (0xAARRGGBB); the box x, y, bw, bh of it changed. Copies the box
 // into the bridge's page and adds it to every viewer's dirty rectangle. Does nothing until pn_bridge_start
 void pn_bridge_publish(uint32_t w, uint32_t h, const uint32_t *argb, int x, int y, int bw, int bh);
 void pn_bridge_clear(void);                                                       // the runtime cleared its page (clear_ui)
 void pn_bridge_haptic(float amplitude, uint32_t ms, int respect_system, int kind);   // PnRtHaptics::pulse
-void pn_bridge_game(const char *state);                                           // "suspended" / "resumed"
+void pn_bridge_game(const char *state);                                           // "suspended" / "resumed"; welcome tells the last one
 
 // Whether a viewer shows the page now (said "shown" and was heard from in the last PN_BRIDGE_SHOWN_MS), any thread
 int pn_bridge_shown(int64_t now_ms);

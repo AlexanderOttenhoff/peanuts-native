@@ -160,6 +160,8 @@ static struct {
     int listen_fd, wake[2], port;
     PnBridgeHost host;
     char build[80], pkg[160]; uint64_t title; int runtime;
+    char token[PN_BRIDGE_TOKEN_MAX + 1];   // "" = no code asked for
+    char game[16];                         // the game's state as pn_bridge_game last told it, for welcome (under mu)
     pthread_mutex_t mu;   // the page, the clients' dirty rectangles, the ring
     uint32_t *page, pw, ph;
     BrClient cl[PN_BRIDGE_MAX_CLIENTS];
@@ -168,6 +170,7 @@ static struct {
     uint8_t *enc; size_t enc_cap;            // a box encoded (bridge thread)
 } BR = {.listen_fd = -1, .wake = {-1, -1}, .mu = PTHREAD_MUTEX_INITIALIZER};
 static _Atomic int br_running, br_nclients;
+static _Atomic unsigned br_token_gen;   // pn_bridge_token bumps it: the bridge thread then closes every viewer the old code let in
 // Per viewer, read from any thread: shown until (ms, 0 = not shown), its panel and when it told it (a counter)
 static _Atomic int64_t br_shown_until[PN_BRIDGE_MAX_CLIENTS];
 static _Atomic uint32_t br_panel_w[PN_BRIDGE_MAX_CLIENTS], br_panel_h[PN_BRIDGE_MAX_CLIENTS];
@@ -236,7 +239,7 @@ void pn_bridge_haptic(float amplitude, uint32_t ms, int respect_system, int kind
 void pn_bridge_game(const char *state) {
     if (!atomic_load(&br_running)) return;
     char m[96]; snprintf(m, sizeof m, "{\"t\":\"game\",\"state\":\"%s\"}", state);
-    pthread_mutex_lock(&BR.mu); br_ring_put(m); pthread_mutex_unlock(&BR.mu);
+    pthread_mutex_lock(&BR.mu); br_ring_put(m); snprintf(BR.game, sizeof BR.game, "%s", state); pthread_mutex_unlock(&BR.mu);
     br_wake();
 }
 
@@ -334,6 +337,20 @@ static void br_on_text(int i, const char *s, size_t len) {
     if (atomic_load(&br_shown_until[i])) atomic_store(&br_shown_until[i], now + PN_BRIDGE_SHOWN_MS);   // any message keeps a showing viewer showing
     double v;
     if (!strcmp(t, "hello")) {
+        // The pairing code (PROTOCOL.md "Connecting"): only a viewer that scanned the code the console shows now may see the page and send touches.
+        // Any other gets error "token" and is closed; a viewer takes that as final and asks for a new scan. Compared in time that does not depend on where it differs
+        char k[PN_BRIDGE_TOKEN_MAX + 2] = ""; br_jstr(s, end, "k", k, sizeof k);
+        pthread_mutex_lock(&BR.mu);   // the code can change while the game runs (pn_bridge_token)
+        size_t tl = strlen(BR.token), kl = strlen(k); unsigned diff = (unsigned)(tl ^ kl);
+        for (size_t j = 0; j < tl; j++) diff |= (unsigned)(uint8_t)BR.token[j] ^ (unsigned)(uint8_t)(j < kl ? k[j] : 0);
+        if (!tl) diff = 0;
+        pthread_mutex_unlock(&BR.mu);
+        if (diff) {
+            br_ws_text(c, "{\"t\":\"error\",\"code\":\"token\",\"message\":\"not this console's current code: scan the code it shows\"}");
+            c->closing = 1;
+            BLOG("phone bridge: viewer %d refused: %s", i, kl ? "an old or wrong code" : "no code in its hello");
+            return;
+        }
         const char *enc = br_jval(s, end, "encodings");
         const char *encend = enc ? memchr(enc, ']', (size_t)(end - enc)) : NULL;
         c->qoi = enc && encend && memmem(enc, (size_t)(encend - enc), "\"qoi\"", 5);
@@ -341,9 +358,9 @@ static void br_on_text(int i, const char *s, size_t len) {
         char m[640];
         pthread_mutex_lock(&BR.mu);
         uint32_t pw = BR.pw, ph = BR.ph;
-        snprintf(m, sizeof m, "{\"t\":\"welcome\",\"proto\":1,\"runtime\":%d,\"game\":{\"title_id\":\"%016llX\",\"build_id\":\"%s\"},\"package\":{\"id\":\"%s\"},"
+        snprintf(m, sizeof m, "{\"t\":\"welcome\",\"proto\":1,\"runtime\":%d,\"game\":{\"title_id\":\"%016llX\",\"build_id\":\"%s\",\"state\":\"%s\"},\"package\":{\"id\":\"%s\"},"
                  "\"canvas\":{\"w\":%u,\"h\":%u},\"caps\":{\"encoding\":\"%s\",\"ack\":%s,\"max_inflight\":%d,\"shown_ms\":%d}}",
-                 BR.runtime, (unsigned long long)BR.title, BR.build, BR.pkg, pw, ph, c->qoi ? "qoi" : "raw", c->acks ? "true" : "false", PN_BRIDGE_MAX_INFLIGHT, PN_BRIDGE_SHOWN_MS);
+                 BR.runtime, (unsigned long long)BR.title, BR.build, BR.game[0] ? BR.game : "resumed", BR.pkg, pw, ph, c->qoi ? "qoi" : "raw", c->acks ? "true" : "false", PN_BRIDGE_MAX_INFLIGHT, PN_BRIDGE_SHOWN_MS);
         c->hello = 1; c->ring_next = BR.ring_head;
         if (BR.page) { c->dirty = 1; c->dx0 = c->dy0 = 0; c->dx1 = (int)pw; c->dy1 = (int)ph; }
         pthread_mutex_unlock(&BR.mu);
@@ -514,7 +531,18 @@ static void br_drain_ring(int i) {
 static void *br_bridge_thread(void *arg) {
     (void)arg;
     pthread_setname_np(pthread_self(), "pn-bridge");
+    unsigned gen = atomic_load(&br_token_gen);
     for (;;) {
+        if (atomic_load(&br_token_gen) != gen) {   // a new code: every viewer let in with the old one is told and closed, as a hello with it would be now
+            gen = atomic_load(&br_token_gen);
+            for (int i = 0; i < PN_BRIDGE_MAX_CLIENTS; i++) {
+                BrClient *c = &BR.cl[i];
+                if (c->fd < 0 || !c->hello) continue;
+                br_ws_text(c, "{\"t\":\"error\",\"code\":\"token\",\"message\":\"the console shows a new code: scan it\"}");
+                c->hello = 0; c->closing = 1;
+                BLOG("phone bridge: viewer %d closed: the console has a new pairing code", i);
+            }
+        }
         struct pollfd pf[2 + PN_BRIDGE_MAX_CLIENTS]; int idx[2 + PN_BRIDGE_MAX_CLIENTS]; int n = 0;
         pf[n].fd = BR.listen_fd; pf[n].events = POLLIN; idx[n++] = -1;
         pf[n].fd = BR.wake[0]; pf[n].events = POLLIN; idx[n++] = -2;
@@ -578,6 +606,12 @@ int pn_bridge_start(int port, const PnBridgeInfo *info, const PnBridgeHost *host
         for (char *p = BR.pkg; *p; p++) if (*p == '"' || *p == '\\' || (unsigned char)*p < 32) *p = '_';
         for (char *p = BR.build; *p; p++) if (*p == '"' || *p == '\\' || (unsigned char)*p < 32) *p = '_';
     }
+    const char *tok = info && info->token ? info->token : "";
+    size_t tl = strlen(tok);
+    if (tl > PN_BRIDGE_TOKEN_MAX || strspn(tok, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != tl) {
+        BLOG("phone bridge: the pairing code is not one (%zu characters, at most %d of A-Z a-z 0-9 _ -): not serving", tl, PN_BRIDGE_TOKEN_MAX); return -1;
+    }
+    memcpy(BR.token, tok, tl + 1);
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) { BLOG("phone bridge: no socket (%s)", strerror(errno)); return -1; }
     int one = 1; setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
@@ -590,8 +624,19 @@ int pn_bridge_start(int port, const PnBridgeInfo *info, const PnBridgeHost *host
     pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
     if (pthread_create(&th, &at, br_bridge_thread, NULL)) { atomic_store(&br_running, 0); close(fd); BR.listen_fd = -1; pthread_attr_destroy(&at); return -1; }
     pthread_attr_destroy(&at);
-    BLOG("phone bridge: listening on port %d (ws://<this device>:%d/v1, no pairing: anyone on this network can connect)", port, port);
+    if (BR.token[0]) BLOG("phone bridge: listening on port %d (ws://<this device>:%d/v1); a viewer needs the console's pairing code", port, port);
+    else BLOG("phone bridge: listening on port %d (ws://<this device>:%d/v1), no pairing code: anyone on this network can connect", port, port);
     { char st[600]; pn_bridge_stats(st, sizeof st); }   // the statistics' starting point: the host's first 30 s line then has its rates (it gave 0.0 kB/s)
+    return 0;
+}
+
+int pn_bridge_token(const char *token) {
+    size_t tl = token ? strlen(token) : 0;
+    if (!tl || tl > PN_BRIDGE_TOKEN_MAX || strspn(token, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != tl) return -1;
+    pthread_mutex_lock(&BR.mu); memcpy(BR.token, token, tl + 1); pthread_mutex_unlock(&BR.mu);
+    atomic_fetch_add(&br_token_gen, 1);
+    br_wake();
+    BLOG("phone bridge: a new pairing code: viewers with the old one are closed");
     return 0;
 }
 

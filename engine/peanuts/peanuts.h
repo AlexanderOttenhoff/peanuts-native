@@ -40,5 +40,6 @@ __attribute__((visibility("default"))) int nxhost_peanuts_haptic(float *amplitud
 // The phone bridge (peanuts_bridge.h: the page streamed to a phone viewer when the launcher set PN_BRIDGE_PORT): the port it listens on (0 when off), how many
 // viewers are connected, and how many of them show the page now
 __attribute__((visibility("default"))) void nxhost_peanuts_bridge(int *port, int *clients, int *showing);
+__attribute__((visibility("default"))) int nxhost_peanuts_bridge_token(const char *token);   // pn_bridge_token: a new pairing code while the game runs
 
 #endif
