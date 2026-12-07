@@ -10,3 +10,5 @@ docs/images/gallery.tsv merge=union
 # PEANUTS: Mistel's library, a copy of another project's code (dm/third_party/mistel/README.md, peanuts/scripts/mncf-vendor.sh): folded away in GitHub's diffs and
 # left out of its language counts, so a review sees Peanuts' own lines
 dm/third_party/mistel/** linguist-generated=true
+# PEANUTS: Project Nayuki's QR code library, a copy of another project's code (dm/third_party/qrcodegen/README.md, peanuts/scripts/qrcodegen-vendor.sh)
+dm/third_party/qrcodegen/** linguist-generated=true

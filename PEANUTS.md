@@ -19,6 +19,9 @@ LICENSE).
      writes `MISTEL.sha256` (the commit and every file's hash) and the README, and `peanuts/tests/test_mncf_vendor.py` fails on any change to the copy.
      Fixes go to Mistel first. `android/app/build.gradle` compiles it with the app (one marked `java.srcDirs` line), and `.gitattributes` marks the
      folder `linguist-generated` (one marked line), so GitHub folds it away in a diff.
+   - `dm/third_party/qrcodegen/` — Project Nayuki's MIT QR code library for Java (`io.nayuki.qrcodegen`), for the phone viewer's pairing code, shipped the
+     same way as Mistel's: four files, never edited here; `peanuts/scripts/qrcodegen-vendor.sh` copies them and writes `QRCODEGEN.sha256`, and
+     `peanuts/tests/test_qrcodegen_vendor.py` fails on any change to the copy (one marked `java.srcDirs` line, one `.gitattributes` line).
 2. **Hooks into files that came from Banana Native.** The places Peanuts code is called from in those files, as they stood at the detach:
    - `android/app/src/main/java/dev/nxnative/android/GameActivity.java` — create/destroy the companion `Presentation`; (2026-11-13) one line in
      `onCreate` that touches the last-3-played list for dynamic shortcuts (`dev.peanuts.launch.RecentGames`, `peanuts/docs/LAUNCHERS.md`); (2026-11-21) one line at the top of
