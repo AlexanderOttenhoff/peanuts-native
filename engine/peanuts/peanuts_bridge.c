@@ -616,7 +616,15 @@ int pn_bridge_start(int port, const PnBridgeInfo *info, const PnBridgeHost *host
     if (fd < 0) { BLOG("phone bridge: no socket (%s)", strerror(errno)); return -1; }
     int one = 1; setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
     struct sockaddr_in a = {0}; a.sin_family = AF_INET; a.sin_port = htons((uint16_t)port); a.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (bind(fd, (struct sockaddr *)&a, sizeof a) || listen(fd, 4)) { BLOG("phone bridge: cannot listen on port %d (%s)", port, strerror(errno)); close(fd); return -1; }
+    // The launcher's lobby (dev.peanuts.PhoneLobby) answers on this port while no game runs and lets go of it as the game starts: up to 5 s of tries
+    int bound = 0;
+    for (int tries = 0; tries < 50; tries++) {
+        if (!bind(fd, (struct sockaddr *)&a, sizeof a)) { bound = 1; break; }
+        if (errno != EADDRINUSE) break;
+        if (!tries) BLOG("phone bridge: port %d in use (the launcher's lobby?), trying again for up to 5 s", port);
+        struct timespec ts = {0, 100000000}; nanosleep(&ts, NULL);
+    }
+    if (!bound || listen(fd, 4)) { BLOG("phone bridge: cannot listen on port %d (%s)", port, strerror(errno)); close(fd); return -1; }
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
     if (pipe2(BR.wake, O_NONBLOCK | O_CLOEXEC)) { close(fd); return -1; }
     BR.listen_fd = fd; BR.port = port;
