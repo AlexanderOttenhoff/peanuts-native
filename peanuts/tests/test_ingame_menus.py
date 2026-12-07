@@ -101,7 +101,7 @@ class Menus(unittest.TestCase):
         b = (LAUNCHER / 'InGamePanel.java').read_text(encoding='utf-8')
         rows = re.findall(r'new GameMenu\.Item\("([\w-]+)", "([^"]+)"', b)
         # Companion only on a device without a second screen of its own, for a game with one (#1013)
-        # Phone viewer only while the game serves its companion to a phone (Serve to a phone, dm/peanuts/peanuts_bridge.c): the address to type in
+        # Phone viewer only while Companion on another device is on (dev.peanuts.PhoneLink, dm/peanuts/peanuts_bridge.c): the address, a tap shows the QR code
         self.assertEqual([t for _, t in rows], ['Back to the game', 'Pause the game', 'Companion', 'Arrange screens', 'Phone viewer', 'Quick menu', 'Back up the save', 'Button mapping', 'Share log', 'Stop the game'])
         self.assertIn('if (dev.peanuts.Companion.inMenu(a)) {', b)
         self.assertIn('if (dev.peanuts.Companion.phoneInMenu(a)) {', b)
