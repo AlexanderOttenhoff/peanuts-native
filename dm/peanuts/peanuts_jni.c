@@ -24,6 +24,8 @@ int nxhost_peanuts_rt_state(void);
 int nxhost_peanuts_haptic(float *amplitude, int *ms, int *respect_system, int *kind);
 #pragma weak nxhost_peanuts_bridge
 void nxhost_peanuts_bridge(int *port, int *clients, int *showing);
+#pragma weak nxhost_peanuts_bridge_token
+int nxhost_peanuts_bridge_token(const char *token);
 
 JNIEXPORT jstring JNICALL Java_dev_peanuts_Bridge_snapshot(JNIEnv *env, jclass cls) {
     (void)cls;
@@ -86,6 +88,16 @@ JNIEXPORT jint JNICALL Java_dev_peanuts_Bridge_phoneBridge(JNIEnv *env, jclass c
     int port = 0, clients = 0, showing = 0;
     if (nxhost_peanuts_bridge) nxhost_peanuts_bridge(&port, &clients, &showing);
     return (port & 0xffff) << 16 | (showing & 0xff) << 8 | (clients & 0xff);
+}
+
+// A new pairing code for the running phone bridge (New code in the in-game menu): 0 taken, -1 not a code or no bridge in this process
+JNIEXPORT jint JNICALL Java_dev_peanuts_Bridge_phoneToken(JNIEnv *env, jclass cls, jstring token) {
+    (void)cls;
+    if (!nxhost_peanuts_bridge_token || !token) return -1;
+    const char *t = (*env)->GetStringUTFChars(env, token, NULL); if (!t) return -1;
+    int r = nxhost_peanuts_bridge_token(t);
+    (*env)->ReleaseStringUTFChars(env, token, t);
+    return r;
 }
 
 // One pending haptic pulse packed as kind(4 bits) << 25 | respect_system << 24 | amplitude(8 bits, 1..255) << 16 | ms(16 bits, 1..65535); 0 when there is
