@@ -17,9 +17,6 @@ import java.io.IOException;
  */
 public final class CompanionSection {
     public static final String PREFS = "peanuts", KEY_SECOND_SCREEN = "second_screen_", PHYSICAL = "physical", OFF = "off";
-    /** Serve to a phone: the companion page streamed to a phone viewer (engine/peanuts/peanuts_bridge.c), per title, off unless chosen */
-    public static final String KEY_PHONE_VIEWER = "phone_viewer_";
-    public static final int PHONE_VIEWER_PORT = 8765;
 
     private CompanionSection() {}
 
@@ -76,9 +73,6 @@ public final class CompanionSection {
     public static void secondScreen(Context c, String titleId, String v) {
         prefs(c).edit().putString(KEY_SECOND_SCREEN + titleId, v).apply();
     }
-
-    public static boolean phoneViewer(Context c, String titleId) { return prefs(c).getBoolean(KEY_PHONE_VIEWER + titleId, false); }
-    public static void phoneViewer(Context c, String titleId, boolean on) { prefs(c).edit().putBoolean(KEY_PHONE_VIEWER + titleId, on).apply(); }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
 
