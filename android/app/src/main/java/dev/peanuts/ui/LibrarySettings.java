@@ -37,7 +37,7 @@ public final class LibrarySettings {
     public static final int REQ_MOD_FOLDER = 69, REQ_MOD_ZIP = 70;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String fontsState;   // "Reading the firmware…" and what came of it, while the rows show
-    private static PUi.Setting keysRow, fontsRow, directNspRow, companionsRow, themeRow, hapticsRow, motionRow, soundsRow, swapRow, tvRow, tvCompanionRow, phoneRow, besideRow, bottomRow, gamesRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
+    private static PUi.Setting keysRow, fontsRow, directNspRow, companionsRow, themeRow, hapticsRow, motionRow, soundsRow, swapRow, tvRow, tvCompanionRow, phoneRow, phoneCodeRow, besideRow, bottomRow, gamesRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
     private static Activity rowsOf;
     private static boolean rescanAsked;   // Rescan was tapped: its row says what the scan found
 
@@ -153,16 +153,20 @@ public final class LibrarySettings {
         tvCompanionRow.view.setOnClickListener(v -> { if (tvCompanionRow.toggle.isEnabled()) tvCompanionRow.toggle.toggle(); });
         card.addView(tvCompanionRow.view);
         // Companion on another device (dev.peanuts.PhoneLink): a phone that scanned the console's QR code shows the companion of every game. Turning it on
-        // shows the code; a tap on the row while on shows it again. No emoji: its tile is Peanuts' "phone" icon, "link" while it is off (SettingsSections)
+        // shows the code; the row's tap only switches it, and Pairing code below (while on) shows the code again. No emoji: its tile is Peanuts' "phone"
+        // icon, "link" while it is off (SettingsSections)
         phoneRow = new PUi.Setting(a, "", "Companion on another device", null).toggle(a, dev.peanuts.PhoneLink.on(a), (b, on) -> {
             Feel.toggled(b, on);
             boolean was = dev.peanuts.PhoneLink.on(a);
             dev.peanuts.PhoneLink.on(a, on);
+            if (on) dev.peanuts.PhoneLobby.resume(a); else dev.peanuts.PhoneLobby.pause();
             refreshRows();
             if (on && !was) dev.peanuts.PhoneLink.show(a, false, LibrarySettings::refreshRows);
         });
-        phoneRow.view.setOnClickListener(v -> { if (dev.peanuts.PhoneLink.on(a)) dev.peanuts.PhoneLink.show(a, false, LibrarySettings::refreshRows); else phoneRow.toggle.toggle(); });
+        phoneRow.view.setOnClickListener(v -> phoneRow.toggle.toggle());
         card.addView(phoneRow.view);
+        phoneCodeRow = new PUi.Setting(a, "", "Pairing code", Haptics.on(Haptics.Word.TICK, v -> dev.peanuts.PhoneLink.show(a, false, LibrarySettings::refreshRows))).chevron(a);
+        card.addView(phoneCodeRow.view);
         // Companion beside the game (dev.peanuts.CompanionBeside): only on a device without a second screen, where it shares the one screen with the game.
         // No emoji: its tile is Peanuts' "beside" icon, "screen-landscape" while it is off (SettingsSections)
         besideRow = null;
@@ -327,8 +331,12 @@ public final class LibrarySettings {
                     : "Off: the companion stays on this device.");
         }
         if (phoneRow != null) phoneRow.value(dev.peanuts.PhoneLink.on(a)
-                ? "On: a phone that scanned this console's code shows the companion of every game. Tap to show the code, or a new one."
-                : "Off: tap to show a code a phone scans once, with the companion viewer app.");
+                ? "On: a phone that scanned this console's code shows the companion of every game."
+                : "Off: turn it on to show a code a phone scans once, with the companion viewer app.");
+        if (phoneCodeRow != null) {
+            phoneCodeRow.view.setVisibility(dev.peanuts.PhoneLink.on(a) ? android.view.View.VISIBLE : android.view.View.GONE);
+            phoneCodeRow.value("The QR code to scan again, or a new code that stops the phone paired now.");
+        }
         if (gamesRow != null) {
             boolean on = PeanutsPrefs.bottomScreen(a);
             gamesRow.view.setAlpha(on ? 1f : 0.5f);

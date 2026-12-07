@@ -41,6 +41,7 @@ public final class Screens {
      */
     public static void startGame(Activity launcher, Intent intent) {
         if (dev.peanuts.users.WhoPlaysActivity.ask(launcher, intent)) return;   // Who's playing? first, with two or more users (Settings › Users); it starts the game
+        PhoneLobby.gameStarting();   // a paired phone hears the game is starting and waits for its bridge
         int own = displayOf(launcher);
         Display tv = PeanutsPrefs.tvPlay(launcher) && role(launcher, launcher.getDisplay()) != ScreenRole.TV ? tv(launcher, own) : null;
         if (tv != null && startOn(launcher, new Intent(intent).putExtra(TV, true), tv.getDisplayId())) {
