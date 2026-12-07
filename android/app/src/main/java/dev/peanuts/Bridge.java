@@ -28,6 +28,8 @@ public final class Bridge {
     public static native int rtState();
     /** The phone bridge (dm/peanuts/peanuts_bridge.c), packed: port &lt;&lt; 16 | viewers showing the page &lt;&lt; 8 | viewers connected; port 0 = not serving. */
     public static native int phoneBridge();
+    /** A new pairing code for the running phone bridge (PhoneLink's New code in a game): 0 taken, -1 not a code or not serving. */
+    public static native int phoneToken(String code);
     /** One pending haptic pulse, packed (see peanuts_jni.c): kind(4 bits) &lt;&lt; 25 | respect_system &lt;&lt; 24 | amplitude(1..255) &lt;&lt; 16 | ms(1..65535); 0 = none to play. */
     public static native int haptic();
     /** The newest game frame times in ms into out, oldest first: how many were written (0 before the first frame; dm/peanuts/peanuts_jni.c) */

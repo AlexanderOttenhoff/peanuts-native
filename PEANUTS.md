@@ -531,3 +531,13 @@ check and the upstream edit list are gone with it.
   line now also has the drawing thread's (DSModRedraw) CPU, the process's resident memory, and while serving the frames, kB/s, boxes and encode time.
   Tests: `dm/host/tests/t_peanuts_bridge.c` (QOI against a decoder, the handshake, flow control, presence, panel, touches; clean under TSan and ASan),
   `t_peanuts_host` unchanged. The CLI inspector is totk-map's `tools/companion-inspect.py`. **Not built or run on a device yet.**
+- 2026-12-07 (phone viewer pairing, proof of concept: scan once, no pairing list; totk-map `docs/PROTOCOL.md` "Connecting"): Settings › Screens ›
+  **Companion on another device** (`dev.peanuts.PhoneLink`) replaces the per-title Serve to a phone row. One code for the console (128 random bits, base64url,
+  in its own MODE_MULTI_PROCESS prefs file for the `:game` process), made the first time the switch goes on. Turning it on shows a QR code
+  `pncompanion://<address>:8765/v1?k=<code>` (Project Nayuki's qrcodegen, vendored unmodified in `dm/third_party/qrcodegen/`). A tap on the row shows it
+  again, and so does the in-game Phone viewer row (that sheet closes itself once a phone shows the page). New code, after a confirmation, makes another.
+  In a running game it reaches the bridge at once (`Bridge.phoneToken` → `pn_bridge_token`), which closes the viewers the old code let in. The launcher
+  passes `PN_BRIDGE_TOKEN` with `PN_BRIDGE_PORT`. The bridge refuses a hello without the current `k` (`error` code `token`, then closed). `welcome`'s `game`
+  now has `state` (a viewer joining during a pause can tell). Tests: `t_peanuts_bridge` (36 checks: no code, an old code, a longer or shorter one, a code
+  that is not one, a new code while serving), `peanuts/tests/test_qrcodegen_vendor.py`. The inspector takes `--token` or a `pncompanion://` address. The APK
+  builds (`-PnxApp=peanuts -PnxAppId=peanutsdev -PnxPackEngine=fake`). **Not run on a device yet.**

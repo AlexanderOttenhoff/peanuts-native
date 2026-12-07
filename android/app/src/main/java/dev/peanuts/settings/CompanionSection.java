@@ -23,9 +23,6 @@ import dev.peanuts.build.Companions;
  */
 public final class CompanionSection {
     public static final String PREFS = "peanuts", KEY_SECOND_SCREEN = "second_screen_", PHYSICAL = "physical", OFF = "off";
-    /** Serve to a phone: the companion page streamed to a phone viewer (dm/peanuts/peanuts_bridge.c), per title, off unless chosen */
-    public static final String KEY_PHONE_VIEWER = "phone_viewer_";
-    public static final int PHONE_VIEWER_PORT = 8765;
 
     private CompanionSection() {}
 
@@ -82,9 +79,6 @@ public final class CompanionSection {
     public static void secondScreen(Context c, String titleId, String v) {
         prefs(c).edit().putString(KEY_SECOND_SCREEN + titleId, v).apply();
     }
-
-    public static boolean phoneViewer(Context c, String titleId) { return prefs(c).getBoolean(KEY_PHONE_VIEWER + titleId, false); }
-    public static void phoneViewer(Context c, String titleId, boolean on) { prefs(c).edit().putBoolean(KEY_PHONE_VIEWER + titleId, on).apply(); }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
 
@@ -185,21 +179,10 @@ public final class CompanionSection {
             // A pack built before the app kept the game's original code, which the last start could not add: the companion works with less, and only this row says so
             if (have != null && packNotice != null) body.addView(ui.setting("⚠️", packNotice[0], packNotice[1], null), SectionUi.lp(0, 0));
             String ss = secondScreen(c, titleId);
-            body.addView(ui.setting("📱", "Second screen", ss.equals(OFF) ? (phoneViewer(c, titleId) ? "Off: not on this device. It still loads for the phone" : "Off: the companion does not load") :dev.peanuts.Companion.hasSecondDisplay(c) ? "On: the companion shows on the second screen" : "On: Companion in the in-game menu opens it",
+            body.addView(ui.setting("📱", "Second screen", ss.equals(OFF) ? (dev.peanuts.PhoneLink.on(c) ? "Off: not on this device. It still loads for the phone (Companion on another device)" : "Off: the companion does not load") :dev.peanuts.Companion.hasSecondDisplay(c) ? "On: the companion shows on the second screen" : "On: Companion in the in-game menu opens it",
                     v -> new AlertDialog.Builder(c).setTitle("Second screen").setSingleChoiceItems(new String[] {"On", "Off"}, ss.equals(OFF) ? 1 : 0, (d, w) -> {
                         dev.peanuts.ui.Feel.picked(d);
                         secondScreen(c, titleId, w == 1 ? OFF : PHYSICAL);
-                        d.dismiss();
-                        render();
-                    }).setNegativeButton("Cancel", null).show()), SectionUi.lp(0, 0));
-            // Serve to a phone: no pairing yet, so anyone on the same network can connect and tap the companion's buttons (which may press buttons or change the game)
-            boolean phone = phoneViewer(c, titleId);
-            body.addView(ui.setting("📲", "Serve to a phone", !phone ? "Off"
-                            : "On: a phone viewer connects to port " + PHONE_VIEWER_PORT + " while the game runs" + (ss.equals(OFF) ? ", and only the phone shows the companion" : "")
-                            + ". No pairing yet: anyone on this network can connect",
-                    v -> new AlertDialog.Builder(c).setTitle("Serve to a phone").setSingleChoiceItems(new String[] {"Off", "On"}, phone ? 1 : 0, (d, w) -> {
-                        dev.peanuts.ui.Feel.picked(d);
-                        phoneViewer(c, titleId, w == 1);
                         d.dismiss();
                         render();
                     }).setNegativeButton("Cancel", null).show()), SectionUi.lp(0, 0));
