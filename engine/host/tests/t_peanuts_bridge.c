@@ -5,7 +5,7 @@
 //   4. flow control: publishes while the viewer acknowledges nothing make at most PN_BRIDGE_MAX_INFLIGHT frames, and the frame after an ack covers every box
 //      published meanwhile, so the viewer's picture ends equal to the page;
 //   5. presence: "view shown" counts until 1.5 s after the last message; "view hidden" at once;
-//   6. the viewer's panel is the one reported while it shows the page;
+//   6. the viewer's panel is the one reported while it shows the page (from a panel message, or from hello);
 //   7. touches reach the host with ids of their own, and a finger still down is lifted when the viewer goes;
 //   8. haptics and the game's state arrive as messages; raw frames for a viewer that does not take QOI;
 //   9. the pairing code: a hello without it, or with another, gets error "token" and is closed; welcome tells the game's state; a code that is not one is refused;
@@ -221,11 +221,13 @@ int main(int argc, char **argv) {
 
     // raw frames
     fd = cl_connect(port, "/v1", resp, sizeof resp);
-    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"" CODE "\"}");
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"panel\":{\"w\":2992,\"h\":1344},\"k\":\"" CODE "\"}");
     View r = {0}; int ok = 0, susp = 0;
     while ((m = cl_recv(fd, &op, &len, 500))) { if (op == 1 && strstr((char *)m, "\"t\":\"welcome\"")) susp = strstr((char *)m, "\"state\":\"suspended\"") != NULL; if (op == 2) ok = apply_frame(&r, m, len) && m[1] == 0 && !memcmp(r.pic, g_page, sizeof g_page); free(m); if (ok) break; }
     check(ok, "a viewer without QOI gets raw RGBA frames");
     check(susp, "a viewer joining while the game is paused is told so in welcome");
+    cl_send(fd, "{\"t\":\"view\",\"shown\":true}"); ms(100);
+    check(pn_bridge_panel(&pw, &ph) && pw == 2992 && ph == 1344, "a panel in hello counts with no panel message");
     close(fd); ms(100);
 
     // 9. the pairing code: none, an old one, one longer than the code with it as a prefix, then the right one after all that
