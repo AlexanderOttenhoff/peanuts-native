@@ -575,6 +575,16 @@ static void shp_report(uint64_t presents) {
         (unsigned long long)presents, n, all / M, over ? " (more not in the table: placed as before)" : "", naddr, nobj, ngpu, gpu / M,
         g_shp_place ? "" : ": their ranges placed (DM_VK_PLACE_SHADER_POOLS=0; the rest stays guest memory)", o ? b : "none");
 }
+// Pools whose GPU address is not on a 64 KB boundary: on hardware NVN maps every pool at a GPU address aligned to the GPU's big page, here the GPU address is the storage's
+// CPU address. StandardAllocator blocks of 64 KB and more are 64 KB aligned for that (dm/host/sa_align.h); a pool counted here took its storage from elsewhere (another
+// allocator, a static buffer, a part of a larger block), and an engine that cuts it at 64 KB relative to its GPU address loses the front (Vanillaware's ring heaps). Counted, the first 8 logged
+static _Atomic uint32_t g_pool_unaligned;
+static void pool_check_big_align(const pool_t *o) {
+    if (o->size < 0x10000 || !((uintptr_t)o->mem & 0xffff)) return;
+    uint32_t k = atomic_fetch_add_explicit(&g_pool_unaligned, 1, memory_order_relaxed) + 1;
+    if (k <= 8 || !(k & (k - 1))) LOG("[nvn] memory pool %p size %#llx flags %#x: GPU address %#llx is %#llx past a 64 KB boundary (hardware: big-page aligned); %u such pools so far",
+        (const void *)o, (unsigned long long)o->size, o->flags, (unsigned long long)(uintptr_t)o->mem, (unsigned long long)((uintptr_t)o->mem & 0xffff), k);
+}
 NVN(nvnMemoryPoolInitialize, NVNboolean, NVNmemoryPool *p, const NVNmemoryPoolBuilder *b) {
     const pool_builder_t *s = (const pool_builder_t *)b; pool_t *o = (pool_t *)p;
     pthread_mutex_lock(&g_pl_mu);   // (a pool initialized again without a Finalize: readers see its new fields only with its new serial)
@@ -583,7 +593,7 @@ NVN(nvnMemoryPoolInitialize, NVNboolean, NVNmemoryPool *p, const NVNmemoryPoolBu
     if (o->mem && !(o->flags & NVN_MEMORY_POOL_FLAGS_VIRTUAL) && (o->flags & NVN_MEMORY_POOL_FLAGS_SHADER_CODE) && shp_on()) shp_add(o, gen);   // (Shader-code pools)
     if (!o->mem && (o->flags & 0x200)) { uint8_t *vr = vpool_reserve(o); if (vr) o->mem = vr; }   // a virtual pool's own address range until its first mapping decides (see MapVirtual)
     else if (o->mem) {
-        mtl_pool_add(o->mem, o->size);
+        mtl_pool_add(o->mem, o->size); pool_check_big_align(o);
         // File-backed pools (vka_mem.c, DM_MEM_FILEBACK; shader code by default on Android): kind 1 shader code, 2 a pool that may hold texture storage (not physical, virtual or compressible)
         int fbk = (o->flags & NVN_MEMORY_POOL_FLAGS_SHADER_CODE) ? 1 : !(o->flags & (NVN_MEMORY_POOL_FLAGS_PHYSICAL | NVN_MEMORY_POOL_FLAGS_VIRTUAL | NVN_MEMORY_POOL_FLAGS_COMPRESSIBLE)) ? 2 : 0;
         if (fbk) dm_gfx_pool_fileback(o->mem, o->size, fbk);

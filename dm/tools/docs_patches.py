@@ -151,7 +151,7 @@ SWITCH_BINDING = [
     ('mem_map_limit', '', {'what': 'MapPhysicalMemory limited to the application pool', 'now': 'game', 'goal': 'host', 'purpose': 'memory',
      'why': "Horizon's limit, on for every game; `off` only for a profile whose pool is too small (Switch 1 games, not supported)"}),
     ('alloc_big_align', '', {'what': "StandardAllocator blocks of 64 KB and more aligned to 64 KB", 'now': 'game', 'goal': 'host', 'purpose': 'memory',
-     'why': "the cause is a memory pool's GPU address, big-page aligned on hardware and the CPU address here: pool GPU addresses aligned as hardware does, or this alignment for every game"}),
+     'why': "on for every game (host default, dm/host/sa_align.h: a memory pool's GPU address is big-page aligned on hardware and is the CPU address here, so large blocks get that alignment; DM_ALLOC_BIG_ALIGN=0 turns it off for one run): the rows repeat the default and go once 8 GB and 12 GB phone runs show no memory cost"}),
     ('avc_low_latency', '', {'what': 'MediaCodec low latency for H.264 movies in decode order', 'now': 'game', 'goal': 'host', 'purpose': 'runtime',   # PEANUTS
      'why': "on for every game (c2.qti.avc.decoder keeps the last pictures of such a stream until end of stream, which Donkey Kong Country Returns HD's player never sends; DM_AVC_LOW_LATENCY=0 turns it off for one run): `off` only for a game whose movies a decoder plays worse in low latency, none known"}),
     ('avc_reorder', '', {'what': "MediaCodec's SPS for H.264 movies given a reorder bound (max_num_reorder_frames)", 'now': 'game', 'goal': 'host', 'purpose': 'frame rate',   # PEANUTS

@@ -13,7 +13,13 @@ static const char *g_stub_name[MAX_STUB];
 static uint8_t g_stub_seen[MAX_STUB];
 extern uint64_t unimpl_stubs[MAX_STUB];   // 8 bytes per stub
 
+static uint8_t g_stub_eos[MAX_STUB];       // an EOS_* stub that the offline EOS stand-in answers (DM_EOS_STANDIN=1, hle_eos.c); 0 for every stub without the switch
+// The stand-in is hle_eos.c's; units linked without it (host unit tests) take these, with the stand-in off
+__attribute__((weak)) int eos_standin_on(void) { return 0; }
+__attribute__((weak)) uint64_t eos_standin_call(const char *name, const uint64_t *regs, int first) { (void)name; (void)regs; (void)first; return 0; }
+
 uint64_t unimpl_c(unsigned idx, uint64_t *regs) {
+    if (g_stub_eos[idx]) { int first = !g_stub_seen[idx]; g_stub_seen[idx] = 1; return eos_standin_call(g_stub_name[idx], regs, first); }
     if (!g_stub_seen[idx]) {   // once per stub (a counter in the byte wrapped every 256 calls: Ace Attorney Investigations Collection calls nnProfilerRecordHeartbeat every frame)
         g_stub_seen[idx] = 1;
         LOG("UNIMPL %s (x0=%#llx x1=%#llx x2=%#llx)", g_stub_name[idx], regs[0], regs[1], regs[2]);
@@ -68,6 +74,7 @@ uint64_t resolve_import(module_t *m, const char *name) {
     if (g_nstub >= MAX_STUB) die("stub overflow");
     unsigned k = g_nstub++;
     g_stub_name[k] = name;
+    g_stub_eos[k] = !strncmp(name, "EOS_", 4) && eos_standin_on();
     if (!stub_idx || (unsigned)g_nstub * 2 > stub_mask + 1) {   // the first stub, or past half full: (re)build at twice the size
         unsigned cap = stub_idx ? (stub_mask + 1) * 2 : 512;
         free(stub_idx); stub_idx = calloc(cap, sizeof *stub_idx); stub_mask = cap - 1;

@@ -7,6 +7,8 @@
 #   svc #n, mrs cntpct_el0 → host gate (gate address taken from thread slot KGATE; once in C, gates.tsv is looked up by return point)
 #   sub sp, sp, xN      → xN rounded up to 16 first (Apple's kernel faults on a misaligned sp, Horizon does not; site_sp_align)
 #   ldxr rt,[rn]; cbnz rt,<it>; stxr ws,rk,[rn]; cbnz ws,<it> with no dmb after it (a test-and-set lock acquire with no acquire ordering) → ldaxr (acquire_lock_sites; the games ran on the Switch's Cortex-A57 without the ordering, Apple cores need it)
+#   Unity 2018's ThreadedStreamBuffer, for a profile whose patches.tsv has a `rule unity_tsb` row: the plain ldr of one side's partner word after its stlr → ldar (unity_tsb_sites; a module with the
+#     Unity 2018 version string and UnityGfxDeviceWorker; any other module, or a profile without the row, is left as it is and only the count is logged)
 #   the completer of Trinity's per-frame rendezvous: dmb ish between its flag store and its load of the state word (trinity_completer_sites; exactly one such function in a module, or no change)
 #   spin wait loops     → a copy whose back-edges pass a spin gate (the host yields there; a busy poll costs nothing on the Switch, see "Spin waits")
 #   Registered cuts (CUTS of the patch files, restricted by NSO build ID, see "Registered patches"): before rewriting, the original bytes are asserted one by one and any mismatch aborts; results are listed in <name>.cuts.tsv
@@ -124,6 +126,7 @@ else:
 #   VARIANT_CUTS = {variant: {build ID: [cuts as in CUTS]}}: an optional variant of the game (a native 4:3 mod: variant '43'), added to the build's CUTS only when
 #     DM_PATCH_VARIANT names it. pack_android.py rewrites each module of a game.tsv `variant` row a second time with it into <pack>/<variant>/; the host loads
 #     those modules from there with DM_PATCH_VARIANT=<variant> (loader.c), the launcher's Game settings › Aspect ratio
+#   RULES = {rule name: reason}: the rewriter's rules the profile opts in to, for every build of the game (patches.tsv `rule` rows; unity_tsb, Unity 2018's ThreadedStreamBuffer)
 #   BINDING = [{what, now, goal, purpose, why[, blocked or kept][, checked]}]: not read here; each patch's binding now and the loosest it could have (dm/tools/docs_patches.py "Binding", docs/agents/game-patches.md)
 PATCH_FILES = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sdk_patches.py')]
 # The selected profile: DM_GAME's folder name (pack_android.py, build_ipa_from_nsp.py and regress.py set it to the title ID). Without DM_GAME no game is selected and only
@@ -137,7 +140,7 @@ patch_paths = {}
 for path in PATCH_FILES: patch_paths.setdefault(os.path.realpath(path), path)   # repeated roots and symlinks name the same file, not competing build claims
 PATCH_FILES = list(patch_paths.values())
 def load_patches():
-    tables, where = {'CUTS': {}, 'OBS': {}, 'FRAME_STEP': {}, 'MATCH_CUTS': {}, 'SDK_MATCH_CUTS': {}, 'CAPABILITIES': {}, 'VARIANT_CUTS': {}}, {}
+    tables, where = {'CUTS': {}, 'OBS': {}, 'FRAME_STEP': {}, 'MATCH_CUTS': {}, 'SDK_MATCH_CUTS': {}, 'CAPABILITIES': {}, 'VARIANT_CUTS': {}, 'RULES': {}}, {}
     for n, path in enumerate(PATCH_FILES):
         if os.path.basename(path) == 'patches.tsv':   # data rows (nso_match.py read_patch_table: validated against the profile's game.tsv beside it)
             from nso_match import read_patch_table
@@ -157,6 +160,9 @@ def load_patches():
                 if getattr(m, kind, {}):   # repository rules win for derived profiles; otherwise use the first external root
                     assert profile not in table, f'{kind} of profile {profile} in both {where[kind, profile]} and {path}'
                     table[profile], where[kind, profile] = m.MATCH_CUTS, path
+                continue
+            if kind == 'RULES':   # {rule name: reason} of the profile's `rule` rows (rewriter rules it opts in to, not keyed by build: unity_tsb); named in two files, still one rule
+                table.update(getattr(m, kind, {}))
                 continue
             if kind == 'VARIANT_CUTS':   # {variant: {build ID: cuts}}
                 for var, builds in getattr(m, kind, {}).items():
@@ -832,6 +838,104 @@ def acquire_lock_sites(img, ranges):
 for o in acquire_lock_sites(IMG, CODE_RANGES):
     struct.pack_into('<I', IMG, o, struct.unpack_from('<I', IMG, o)[0] | 0x8000)   # ldxr → ldaxr
     stat('acquire_lock')
+# Unity 2018's ThreadedStreamBuffer, the ring buffer every Unity worker thread is fed through (UnityGfxDeviceWorker, BatchDeleteObjects, ...), wakes a sleeping side with a
+# Dekker handshake on two words: one side stores its word with a store-release (stlr) and then loads the other side's with a plain ldr. AArch64 lets that plain load complete
+# before the store is visible, so both sides can read the old value and neither wakes the other (Pokémon Mystery Dungeon DX on the AYN Thor, FINAL FANTASY CRYSTAL CHRONICLES
+# Remastered on Apple cores: the game stops with no frame and no crash; their patches.tsv rows and docs/reference/threads.md). The four word pairs (the store's field, the load's):
+# the reader's "sleeping" flag +0x118 and the write position +0x80, the writer's "sleeping" flag +0xd8 and the read position +0x40, each in both orders. A load-acquire (ldar) is
+# ordered after an earlier store-release, so the load becomes one; it reads the same word, so the code does nothing else differently. Off unless the profile's patches.tsv has a
+# `rule unity_tsb` row (PATCHES['RULES']): until the rule's sites are checked against those two games' listed rows, every other game's rewrite stays as it was
+UNITY_VERSION = re.compile(rb'20[0-9]{2}\.[0-9]+\.[0-9]+[abfp][0-9]+')
+def unity_2018_version(img):
+    """The Unity version string ('2018.4.23f1') of a module that carries Unity 2018: the UnityGfxDeviceWorker thread name, and a 2018 version first among the version strings; else None"""
+    if img.find(b'UnityGfxDeviceWorker') < 0: return None
+    m = UNITY_VERSION.search(img)
+    return m.group().decode() if m and m.group().startswith(b'2018.') else None
+UNITY_TSB_PAIRS = {0x118: 0x80, 0x80: 0x118, 0xD8: 0x40, 0x40: 0xD8}   # the field a side stores (stlr), the partner field it loads after it
+STLR_W_B = (bytes(int(x & 0xFC == 0xFC) for x in range(256)), bytes(int(x == 0x9F) for x in range(256)), bytes(int(x == 0x88) for x in range(256)))   # bytes 1-3 of an stlr w
+BRANCH_B3 = bytes(int(0x14 <= x <= 0x17 or x in (0x54, 0x34, 0x35, 0xB4, 0xB5, 0x36, 0x37, 0xB6, 0xB7)) for x in range(256))   # byte 3 of b, b.cond, cbz / cbnz, tbz / tbnz
+def unity_tsb_sites(img, ranges, ordered=None):
+    """Offsets of the plain loads of Unity 2018's ThreadedStreamBuffer handshake (UNITY_TSB_PAIRS):
+      add xN, xB, #F1 (one to three words before); stlr wS, [xN]; ... add xM, xB, #F2; ... ldr wT, [xM]
+    (F1, F2) one of the four pairs. Forward from the stlr at most 16 words, through a conditional branch (its fall-through), never past another branch, a call or a return, a write to
+    xB, or a word some direct branch (b, b.cond, cbz / cbnz, tbz / tbnz) jumps to; between the add and the ldr nothing else touches xM. An ldar there instead (Monster Sanctuary's
+    Unity 2018.4.23 has its two "going to sleep" loads as ldar already) goes to ordered when given. Pokémon Mystery Dungeon DX main 1.0.0: 080140b9 ldr w8,[x8] after
+    add x8, x19, #0x118 (the rows' original words)"""
+    from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM, CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT
+    cs = Cs(CS_ARCH_ARM64, CS_MODE_ARM); cs.detail = True
+    word = lambda o: struct.unpack_from('<I', img, o)[0]
+    add = lambda w: w & 0xFFC00000 == 0x91000000   # add xd, xn, #imm12 (no shift)
+    def look(o):
+        """(conditional branch, other control flow, registers read, registers written) of the word at o; an undecodable word stops like control flow"""
+        i = next(cs.disasm(bytes(img[o:o + 4]), o), None)
+        if i is None: return False, True, set(), set()
+        nums = lambda rs: {int(n[1:]) for n in (i.reg_name(r) for r in rs) if n and n[0] in 'xw' and n[1:].isdigit()}
+        try: rd, wr = i.regs_access()
+        except Exception: return False, True, set(), set()
+        flow = any(i.group(g) for g in (CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT))
+        cond = flow and (i.mnemonic.startswith('b.') or i.mnemonic in ('cbz', 'cbnz', 'tbz', 'tbnz'))
+        return cond, flow and not cond, nums(rd), nums(wr)
+    hits = []   # (stlr offset, load offset, already ldar)
+    for s, e in ranges:
+        n = max(0, (e - s) // 4); t = bytes(img[s:s + 4 * n])
+        f = lambda k, tab: int.from_bytes(t[k::4].translate(tab), 'little')
+        m = f(1, STLR_W_B[0]) & f(2, STLR_W_B[1]) & f(3, STLR_W_B[2])
+        for o in (s + 4 * k.start() for k in re.finditer(b'\x01', m.to_bytes(n, 'little'))):
+            w = word(o); rn = w >> 5 & 31
+            if w & 0xFFFFFC00 != 0x889FFC00 or rn == 31: continue
+            at = None
+            for p in range(o - 4, max(s, o - 12) - 4, -4):   # the add that made xN, one to three words back
+                q = word(p)
+                if add(q) and q & 31 == rn: at = p; break
+                if rn in look(p)[3]: break
+            if at is None: continue
+            q = word(at); base, f1 = q >> 5 & 31, q >> 10 & 0xFFF
+            if f1 not in UNITY_TSB_PAIRS or base in (rn, 31) or any(base in look(p)[3] for p in range(at + 4, o, 4)): continue
+            f2, xm = UNITY_TSB_PAIRS[f1], None
+            for a in range(o + 4, min(o + 68, e), 4):
+                q = word(a)
+                if xm is not None and q & 0xFFFFFFE0 in (0xB9400000 | xm << 5, 0x88DFFC00 | xm << 5):   # ldr wT,[xM] (no offset) or ldar wT,[xM]
+                    hits.append((o, a, q & 0xFFFFFFE0 == 0x88DFFC00 | xm << 5)); break
+                if xm is None and add(q) and q >> 5 & 31 == base and q >> 10 & 0xFFF == f2 and q & 31 not in (base, 31):
+                    xm = q & 31; continue
+                cond, flow, rd, wr = look(a)
+                if flow or base in wr or (xm is not None and xm in rd | wr): break
+    if hits:   # a word between the stlr and the load that a branch jumps to: a path that did not store reaches the load
+        inside = {a for o, l, _ in hits for a in range(o + 4, l + 4, 4)}
+        near = []   # within 1 MB of a window every direct branch can reach it (b.cond, cbz / cbnz: ±1 MB, tbz / tbnz: ±32 KB); further away only a b (±128 MB)
+        for a in sorted(inside):
+            if near and a - 0x100000 <= near[-1][1]: near[-1][1] = a + 0x100000
+            else: near.append([a - 0x100000, a + 0x100000])
+        targets = set()
+        for s, e in ranges:
+            n = max(0, (e - s) // 4); t3 = bytes(img[s + 3:s + 4 * n:4])
+            ks = {k.start() for k in re.finditer(rb'[\x14-\x17]', t3)}   # every b
+            for lo, hi in near:
+                lo, hi = max(lo, s) - s >> 2, min(hi, s + 4 * n) - s >> 2
+                if lo < hi: ks.update(lo + k.start() for k in re.finditer(b'\x01', t3[lo:hi].translate(BRANCH_B3)))
+            for k in ks:
+                o = s + 4 * k; w = word(o); b3 = w >> 24
+                if 0x14 <= b3 <= 0x17: d = w & 0x3FFFFFF; d -= (d >> 25) << 26
+                elif b3 & 0x7E == 0x36: d = w >> 5 & 0x3FFF; d -= (d >> 13) << 14
+                else: d = w >> 5 & 0x7FFFF; d -= (d >> 18) << 19
+                if o + 4 * d in inside: targets.add(o + 4 * d)
+        hits = [h for h in hits if not any(a in targets for a in range(h[0] + 4, h[1] + 4, 4))]
+    if ordered is not None: ordered.extend(sorted({l for _, l, done in hits if done}))
+    return sorted({l for _, l, done in hits if not done})
+def ldar_word(w):
+    """ldr wT,[xM] (no offset) → ldar wT,[xM]: the same registers (080140b9 → 08fddf88)"""
+    return 0x88DFFC00 | (w & 0x3FF)
+UNITY_2018 = unity_2018_version(IMG)
+if UNITY_2018:
+    tsb_ordered = []
+    tsb = unity_tsb_sites(IMG, CODE_RANGES, tsb_ordered)
+    tsb_on = 'unity_tsb' in PATCHES['RULES']
+    if tsb_on:
+        for o in tsb:
+            struct.pack_into('<I', IMG, o, ldar_word(struct.unpack_from('<I', IMG, o)[0]))
+            stat('unity_tsb')
+    if tsb_on and not tsb and not tsb_ordered: print(f'[RED] {NAME}: Unity {UNITY_2018}: the profile asks for rule unity_tsb, but no ThreadedStreamBuffer handshake load has the shape it knows: none changed')
+    else: print(f'{NAME}: Unity {UNITY_2018} ThreadedStreamBuffer: {len(tsb)} plain loads after a store-release' + (' → ldar (rule unity_tsb)' if tsb_on else ' left as they are (the profile has no rule unity_tsb row)') + f', {len(tsb_ordered)} ldar already')
 def trinity_completer_sites(img, ranges):
     """Offsets of the completer of Trinity's per-frame rendezvous (Game Freak; Pokémon Scarlet 1.0.0 main+0x28f872c, 4.0.0 main+0x2d0010c):
       stp x29,x30,[sp,#-0x20]!; stp x20,x19,[sp,#0x10]; mov x29,sp; ldr x8,[x0,#imm]; mov w9,#1; strb w9,[x8,#A]; ldrb w9,[x8,#A+1]; cbz w9,..;

@@ -250,6 +250,14 @@ class ExternalRegistry(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, 'MATCH_CUTS of profile .* in both'):
             self.registry()
 
+    def test_rule_rows_reach_the_rewrite(self):   # PATCHES['RULES']: the selected profile's rule rows; the same rule in its repository and external tables is one rule
+        self.assertEqual(self.registry()[0]['RULES'], {})
+        self.table_file(self.external, ['rule\tunity_tsb\texternal'])
+        self.assertEqual(self.registry()[0]['RULES'], {'unity_tsb': 'external'})
+        self.table_file(self.tools.parent / 'games', ['rule\tunity_tsb\trepository'])
+        self.assertEqual(set(self.registry()[0]['RULES']), {'unity_tsb'})
+        self.assertEqual(self.registry(game='0100000000000001')[0]['RULES'], {})   # another game's rows never
+
     def test_malformed_table_file_stops_the_rewrite(self):
         self.table_file(self.external, ['cut\t' + '6f' * 16 + '\t0x10\t1f2003d5\t00000000\twhy'])   # a build this profile does not have
         with self.assertRaisesRegex(nso_match.TableError, 'no build or nro_build of this profile'):
@@ -306,6 +314,12 @@ BINDING = [{{'what': 'a cut', 'now': 'build', 'goal': 'game', 'purpose': 'frame 
 
     def test_a_file_has_only_the_tables_it_has_rows_of(self):
         self.assertEqual(self.read([f'cut\t{self.BID}\t0x0\t00000000\t1f2003d5\tr']), {'CUTS': {self.BID: [(0, '00000000', '1f2003d5', 'r')]}})
+
+    def test_rule_rows(self):   # a rewriter rule the profile opts in to, for every build: not keyed by build
+        self.assertEqual(self.read(['rule\tunity_tsb\tUnity 2018 ThreadedStreamBuffer: a reason = kept']), {'RULES': {'unity_tsb': 'Unity 2018 ThreadedStreamBuffer: a reason = kept'}})
+        for rows, why in ((['rule\tunity_tsb'], 'cells'), (['rule\tunity_tsb\t '], 'no reason'), (['rule\tacquire_lock\tr'], "rule 'acquire_lock': one of unity_tsb"),
+                          (['rule\tunity_tsb\ta', 'rule\tunity_tsb\tb'], 'repeated')):
+            with self.assertRaisesRegex(nso_match.TableError, why): self.read(rows)
 
     def test_malformed_rows_are_refused(self):
         b = self.BID

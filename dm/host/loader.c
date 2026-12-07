@@ -548,6 +548,15 @@ void nro_load(module_t *m) {
     LOG("NRO %s loaded (load %u, base %p): %u imports of the modules loaded before bound to it", m->name, m->loads, m->base, n);
 }
 
+// The address an import of `name` binds to when no module defines it (an HLE function or a named stub), for an nn::ro lookup made while guest threads run: the stub table
+// grows under the module write lock, as at an NRO load (hle_ro.c, the offline EOS stand-in's LookupModuleSymbol)
+void *nro_import_stub(const char *name) {
+    pthread_rwlock_wrlock(&g_modules_mu);
+    uint64_t v = resolve_import(NULL, name);
+    pthread_rwlock_unlock(&g_modules_mu);
+    return (void *)(uintptr_t)v;
+}
+
 void nro_unload(module_t *m) {
     pthread_rwlock_wrlock(&g_modules_mu);
     if (!svc_nro_deactivate(m)) die("NRO %s: cannot unload while a mapped stack borrows its data", m->name);

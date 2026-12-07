@@ -20,6 +20,7 @@ DMSH_VK_ZSTD_LEVEL	developer	Packing			text			both
 DM_AB	developer	Diagnostics			text			both						
 DM_ALIAS_SIZE	internal	Diagnostics			text			both						any platform (an iPhone: the profile's size at most)
 DM_ALIAS_WINDOWS	developer	Diagnostics			text			both						
+DM_ALLOC_BIG_ALIGN	developer	Memory			text			both						
 DM_ALLOW_OTHER_METAL	internal	Game			text			both						Mac or iOS only
 DM_AOC_DIR	internal	Diagnostics			text			both						Mac or iOS only
 DM_AOC_OVERLAY_<n>	internal	Diagnostics			text			both						numbered family
@@ -39,6 +40,7 @@ DM_AV1_DAV1D_FP	developer	Game			text			both
 DM_AV1_MC_FAIL	developer	Diagnostics			text			both						
 DM_AV1_RGBA_EARLY	developer	Game			text			both						
 DM_AVC_LOW_LATENCY	developer	Game			text			both						
+DM_AVC_REORDER_AUTO	developer	Diagnostics			text			both						
 DM_BOOTPROF	internal	Diagnostics			text			both						Mac or iOS only
 DM_BUILD_COMMIT	developer	Diagnostics			text			both						
 DM_BUNDLE_ID	internal	Game			text			both						Mac or iOS only
@@ -84,6 +86,7 @@ DM_ENTITLEMENTS	developer	Diagnostics			text			both
 DM_ENV_FILE	developer	Diagnostics			text			both						
 DM_ENV_FILE_KEYS	internal	Input			text			both						Mac or iOS only
 DM_ENV_LAUNCH_KEYS	internal	Input			text			both						Mac or iOS only
+DM_EOS_STANDIN	developer	Game			text			both						
 DM_FASTBOOT	developer	Game			text			both						
 DM_FD_LOG	developer	Diagnostics			text			both						
 DM_FIXED_TIME	developer	Game			text			both						

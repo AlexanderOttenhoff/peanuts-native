@@ -11,11 +11,16 @@
 #define RO_FAIL ((Result)(22 | (1 << 9)))   // a failure under ro module 22
 #define RO_NOT_NRO ((Result)0x816)           // the SDK's result for an image without NRO0 (sdk+0x3471e8)
 static pthread_mutex_t g_ro_mu = PTHREAD_MUTEX_INITIALIZER;   // the SDK holds g_RoLock over a load as well
+// The offline Epic Online Services stand-in (DM_EOS_STANDIN=1, hle_eos.c): a LoadModule of the SDK succeeds without loading it, and the game's handle points here
+static char g_eos_module;
+static int g_eos_loads;   // handles of the stand-in the game holds (LoadModule minus UnloadModule)
+static int eos_name(const char *name) { return name && !strncmp(name, "EOS_", 4); }
 
 HLE_FORCE("_ZN2nn2ro10InitializeEv", "connect to the ldr:ro service; the host has none, symbol lookups search the loaded modules directly", Result, h_ro_Initialize, void) { LOG("init takeover: ro::Initialize (no-op)"); dm_thread_service_connect(); return 0; }
 
 HLE_FORCE("_ZN2nn2ro12LookupSymbolEPmPKc", "look up a definition by name in the loaded modules", Result, h_ro_LookupSymbol, uintptr_t *out, const char *name) {
     void *p = name ? guest_sym(name) : NULL;
+    if (!p && g_eos_loads > 0 && eos_name(name)) p = nro_import_stub(name);   // the stand-in "defines" the SDK's EOS_* functions: its stubs (hle_eos.c)
     static int n; if (n++ < 40) LOG("ro::LookupSymbol %s → %p", name ? name : "(null)", p);
     if (!p) { static int red; if (!red++) LOG("[RED] ro::LookupSymbol cannot find %s (first case)", name ? name : "(null)"); return RO_FAIL; }
     if (out) *out = (uintptr_t)p;
@@ -31,6 +36,13 @@ static module_t *module_from(const ro_module *rm) {
 }
 
 HLE_FORCE("_ZN2nn2ro18LookupModuleSymbolEPmPKNS0_6ModuleEPKc", "look up a definition by name in one loaded NRO", Result, h_ro_LookupModuleSymbol, uintptr_t *out, const void *mod, const char *name) {
+    const ro_module *em = mod;
+    if (em && em->module == &g_eos_module && em->state == 1) {   // the EOS stand-in: its EOS_* functions are the stubs the stand-in answers; any other name is not defined
+        void *e = eos_name(name) ? nro_import_stub(name) : NULL;
+        if (!e) return RO_FAIL;
+        if (out) *out = (uintptr_t)e;
+        return 0;
+    }
     module_t *m = module_from(mod); void *p = m && name ? module_sym(m, name) : NULL;
     // A name the loaded module does not define fails on Horizon too (ldr:ro's not-found result), and games probe for one: Portal's Source engine asks each module for BuiltDebug, which
     // only its debug builds define. Only a module the host does not know is wrong
@@ -48,6 +60,16 @@ HLE_FORCE("_ZN2nn2ro13GetBufferSizeEPmPKv", "the bss size from the NRO header, a
     return 0;
 }
 
+// With DM_EOS_STANDIN=1 a LoadModule of the online SDK succeeds without loading anything: the handle names the stand-in, and the game's EOS_* imports (stubs since load time)
+// answer as the SDK would offline (hle_eos.c). The game takes the path of an SDK that loaded but has no network, not of one that failed to load
+static Result eos_standin_load(void *mod, const void *image, void *buf, const char *hx, uint32_t n) {
+    ro_module *rm = mod;
+    if (rm) { rm->module = &g_eos_module; rm->state = 1; rm->image = image; rm->buffer = buf; }
+    pthread_mutex_lock(&g_ro_mu); g_eos_loads++; pthread_mutex_unlock(&g_ro_mu);
+    LOG("ro::LoadModule: %s… (%u bytes) is an online SDK (Epic Online Services): not loaded, the offline EOS stand-in answers its calls (DM_EOS_STANDIN=1)", hx, n);
+    return 0;
+}
+
 HLE_FORCE("_ZN2nn2ro10LoadModuleEPNS0_6ModuleEPKvPvmi", "load an NRO rewritten offline (loader.c): found by the image's SHA-256, relocated against the loaded modules, its init called",
           Result, h_ro_LoadModule, void *mod, const void *image, void *buf, size_t size, int flag) {
     const uint8_t *h = image;
@@ -58,11 +80,14 @@ HLE_FORCE("_ZN2nn2ro10LoadModuleEPNS0_6ModuleEPKvPvmi", "load an NRO rewritten o
     // Online SDKs are never loaded, whatever the game (dm/tools/nro_collect.py ONLINE_SDKS: Epic Online Services, known by its export EOS_Platform_Create). Hades and Hades II load
     // rom:/nro/EOSSDK-Switch-Shipping.nro for Epic-account cross-save (Auth, Connect, PlayerDataStorage), which the host cannot serve; the real SDK would at best fail its login and at
     // worst wait on time-outs or contact Epic's servers. Refused, the game's EOS_Platform_Create stays a stub, it logs "[EOS] Failed to create platform" and plays offline with local
-    // saves, as before the host loaded NROs. The pack leaves such an NRO out (a "refused" row in nro.tsv); an older nro.tsv that has it is caught by the export below
+    // saves, as before the host loaded NROs. The pack leaves such an NRO out (a "refused" row in nro.tsv); an older nro.tsv that has it is caught by the export below.
+    // With DM_EOS_STANDIN=1 the SDK is still not loaded, but the load succeeds and the offline EOS stand-in answers (eos_standin_load above)
+    if (eos_standin_on() && nro_refused(sha)) return eos_standin_load(mod, image, buf, hx, n);
     if (nro_refused(sha)) { LOG("ro::LoadModule: refused %s… (%u bytes): an online SDK (Epic Online Services), not loaded; the game plays offline", hx, n); return RO_FAIL; }
     pthread_mutex_lock(&g_ro_mu);
     module_t *m = nro_find(sha);
     if (!m) { pthread_mutex_unlock(&g_ro_mu); LOG("[RED] ro::LoadModule: no rewritten NRO with SHA-256 %s… (%u bytes): it is not in the patched modules' nro.tsv", hx, n); return RO_FAIL; }
+    if (module_sym(m, "EOS_Platform_Create") && eos_standin_on()) { pthread_mutex_unlock(&g_ro_mu); return eos_standin_load(mod, image, buf, hx, n); }
     if (module_sym(m, "EOS_Platform_Create")) { pthread_mutex_unlock(&g_ro_mu); LOG("ro::LoadModule: refused %s (%s…): an online SDK (Epic Online Services), not loaded; the game plays offline", m->name, hx); return RO_FAIL; }
     if (m->loaded) { pthread_mutex_unlock(&g_ro_mu); LOG("[RED] ro::LoadModule: %s (%s…) is loaded already", m->name, hx); return RO_FAIL; }
     if (m->nro_size != n) LOG("[RED] ro::LoadModule: %s is %u bytes, nro.tsv says %u", m->name, n, m->nro_size);
@@ -83,6 +108,11 @@ HLE_FORCE("_ZN2nn2ro10LoadModuleEPNS0_6ModuleEPKvPvmib", "load an NRO rewritten 
 HLE_FORCE("_ZN2nn2ro8FinalizeEv", "Initialize opened no ldr:ro session", void, h_ro_Finalize, void) { }
 
 HLE_FORCE("_ZN2nn2ro12UnloadModuleEPNS0_6ModuleE", "unload an NRO: its fini, then out of the symbol lookups", void, h_ro_UnloadModule, void *mod) {
+    ro_module *em = mod;
+    if (em && em->module == &g_eos_module && em->state == 1) {
+        pthread_mutex_lock(&g_ro_mu); g_eos_loads--; pthread_mutex_unlock(&g_ro_mu);
+        em->state = 0; em->module = NULL; LOG("ro::UnloadModule: the offline EOS stand-in"); return;
+    }
     module_t *m = module_from(mod);
     if (!m || !m->loaded) { LOG("[RED] ro::UnloadModule: not a loaded module (%p)", mod); return; }
     if (m->fini) ((void (*)(void))(m->base + m->fini))();   // as RoModule::CallFini
@@ -102,6 +132,7 @@ HLE_FORCE("_ZN2nn2ro18RegisterModuleInfoEPNS0_16RegistrationInfoEPKv", "register
     for (uint32_t i = 0; i < cnt; i++) refused += nro_refused(r + off + 32 * i);
     // An NRR that registers only online SDKs the host refuses (Hades and Hades II: game.nrr with the one EOS SDK hash) fails as every registration did before the host loaded NROs,
     // so such a game takes the path it took then (it never asked for the module)
+    if (cnt && refused == cnt && eos_standin_on()) { LOG("ro::RegisterModuleInfo: an NRR that registers only online SDKs (%u hashes), registered for the offline EOS stand-in (DM_EOS_STANDIN=1)", cnt); return 0; }
     if (cnt && refused == cnt) { LOG("ro::RegisterModuleInfo: refused an NRR that registers only online SDKs (%u hashes), as before NROs were loaded; the game plays offline", cnt); return RO_FAIL; }
     static int n; if (n++ < 20) LOG("ro::RegisterModuleInfo: NRR with %u hashes", cnt);
     (void)info;
