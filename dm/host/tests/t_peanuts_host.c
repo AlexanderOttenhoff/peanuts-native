@@ -38,6 +38,7 @@ void pn_rt_lifecycle(PnRt *rt, int suspended) { (void)rt; (void)suspended; atomi
 void pn_rt_set_panel(PnRt *rt, uint32_t w, uint32_t h) { (void)rt; (void)w; (void)h; }
 void pn_rt_set_companions_disabled(int d) { (void)d; }
 void pn_rt_touch(PnRt *rt, uint32_t f, uint32_t x, uint32_t y, int down) { (void)rt; (void)f; (void)x; (void)y; (void)down; }
+void pn_rt_page_to_panel(PnRt *rt, float fx, float fy, uint32_t *x, uint32_t *y) { (void)rt; *x = (uint32_t)(fx * 1240); *y = (uint32_t)(fy * 1080); }
 int pn_rt_pad_gate(int slot, uint64_t *b, int32_t a[4]) { (void)slot; (void)b; (void)a; return 0; }
 void pn_rt_pad_state(PnRt *rt, uint32_t npad, uint64_t b, const int32_t a[4]) { (void)rt; (void)npad; (void)b; (void)a; }
 void pn_rt_stop_stats(uint64_t *s, uint64_t *f, uint64_t *l) { if (s) *s = 0; if (f) *f = 0; if (l) *l = 0; }
