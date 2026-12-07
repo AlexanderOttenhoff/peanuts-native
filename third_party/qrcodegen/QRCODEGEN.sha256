@@ -1,0 +1,6 @@
+# qrcodegen 9a217d443937f60cc56c1458c39a211d7f2d3af5 java/src/main/java/io/nayuki/qrcodegen (the files the launcher needs) and the Readme's License section as LICENSE, unchanged (peanuts/scripts/qrcodegen-vendor.sh)
+2761eae3431111299113bb64baa7e2d70f57bbd7858bdcaa4e0966a16b634873  LICENSE
+d5496452b435423beead30aa356e10a7c0ba4790b7da37ee4a1b80b4df136447  java/io/nayuki/qrcodegen/BitBuffer.java
+7661186dde4b27334fd94f4950f58522eaab256274388152e5cb8e35ef463e1a  java/io/nayuki/qrcodegen/DataTooLongException.java
+e566749e0e32ea828fcff8da53ba320680a0fa72124205b4491b8d75f6ae8692  java/io/nayuki/qrcodegen/QrCode.java
+70f10e518d3a8f1a1862e598a249abaac036a9c6fae4e5892c4b6d24995bb8d7  java/io/nayuki/qrcodegen/QrSegment.java
