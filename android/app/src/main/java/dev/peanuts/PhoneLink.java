@@ -22,8 +22,8 @@ import java.security.SecureRandom;
 import java.util.List;
 
 /**
- * Companion on another device (Settings › Screens): a phone viewer (the companion viewer app) shows the game's companion page, streamed by the host's phone
- * bridge (dm/peanuts/peanuts_bridge.c, the live companion protocol v1; its text is docs/PROTOCOL.md in the totk-map repository, "Connecting").
+ * Companion on another device (Settings › Screens): a phone viewer (the Duo Companion app) shows the game's companion page, streamed by the host's phone
+ * bridge (dm/peanuts/peanuts_bridge.c, the live companion protocol v1; its text is docs/PROTOCOL.md in the duo-companion repository, "Connecting").
  * <p>
  * Scan once, no pairing list: one code for the whole console, made the first time the switch goes on and kept (turning the switch off and on again shows the
  * same code). The QR code carries {@code pncompanion://<this device's address>:<port>/v1?k=<code>}; the phone sends the code in its hello and the bridge
@@ -108,7 +108,7 @@ public final class PhoneLink {
             qr.setImageDrawable(d);
             qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
             box.addView(qr, new LinearLayout.LayoutParams(side, side));
-            text.setText("Scan this with the companion viewer on your phone. It stays the companion screen for every game, until you show a new code.\n\n"
+            text.setText("Scan this with Duo Companion on your phone. It stays the companion screen for every game, until you show a new code.\n\n"
                     + "Typed in: " + address() + ":" + PORT + ", code " + code(a) + "\n\nThe phone must be on the same network as this device.");
         } else {
             text.setText("This device has no address on a network yet. Connect it to Wi-Fi (or to the phone's hotspot), then show the code again.");

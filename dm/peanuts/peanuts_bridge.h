@@ -1,5 +1,5 @@
 // Peanuts Native, host side: the companion page streamed to a phone (the live companion protocol v1, ws://<console>:<port>/v1; the protocol's text is
-// docs/PROTOCOL.md in the totk-map repository). The runtime draws as for a second display; this file keeps a copy of its page, and a thread of its own serves
+// docs/PROTOCOL.md in the duo-companion repository). The runtime draws as for a second display; this file keeps a copy of its page, and a thread of its own serves
 // up to PN_BRIDGE_MAX_CLIENTS viewers over an insecure WebSocket: changed boxes as QOI or raw RGBA, haptics and the game's state as JSON, and back from the phone
 // touches, its panel size and whether it shows the page. Plain C with no tie to the runtime: what it hands back goes through PnBridgeHost (peanuts.c), so
 // a test on a PC runs it as it is (dm/host/tests/t_peanuts_bridge.c).

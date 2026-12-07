@@ -332,7 +332,7 @@ public final class LibrarySettings {
         }
         if (phoneRow != null) phoneRow.value(dev.peanuts.PhoneLink.on(a)
                 ? "On: a phone that scanned this console's code shows the companion of every game."
-                : "Off: turn it on to show a code a phone scans once, with the companion viewer app.");
+                : "Off: turn it on to show a code a phone scans once, with the Duo Companion app.");
         if (phoneCodeRow != null) {
             phoneCodeRow.view.setVisibility(dev.peanuts.PhoneLink.on(a) ? android.view.View.VISIBLE : android.view.View.GONE);
             phoneCodeRow.value("The QR code to scan again, or a new code that stops the phone paired now.");

@@ -24,7 +24,7 @@ import java.util.List;
  * The phone's lobby: while Companion on another device is on and no game runs, the launcher's process answers on the bridge's port
  * ({@link PhoneLink#PORT}) so a phone that scans the QR code connects at once. The QR sheet then closes, and the phone shows "waiting for a game".
  * <p>
- * It speaks just enough of the live companion protocol v1 (totk-map docs/PROTOCOL.md): the WebSocket handshake on /v1, the same code check as the game's
+ * It speaks just enough of the live companion protocol v1 (docs/PROTOCOL.md in the duo-companion repository): the WebSocket handshake on /v1, the same code check as the game's
  * bridge (error "token", then closed), {@code welcome} with {@code game: {state: "none"}} and a 0x0 canvas, ping / pong, bye. When a game starts
  * ({@link #gameStarting}) it says {@code game: {state: "starting"}} and lets go of the port; the phone reconnects on its own and finds the game's bridge
  * (dm/peanuts/peanuts_bridge.c, which retries its bind for a few seconds). Every game start goes through Screens.startGame in this process (Home,
