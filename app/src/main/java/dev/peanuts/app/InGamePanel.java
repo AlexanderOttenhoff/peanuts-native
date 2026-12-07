@@ -99,10 +99,13 @@ public final class InGamePanel {
             });
             rows.add(arrangeRow);
         }
-        // The phone viewer's address while the title serves to a phone (dev.peanuts.Companion.phoneStatus); a tap reads it again
+        // The phone viewer's address while Companion on another device is on (dev.peanuts.Companion.phoneStatus); a tap shows the QR code again (dev.peanuts.PhoneLink)
         if (dev.peanuts.Companion.phoneInMenu(a)) {
             GameMenu.Item[] phoneRow = new GameMenu.Item[1];
-            phoneRow[0] = new GameMenu.Item("display", "Phone viewer", false, () -> phoneRow[0].value(dev.peanuts.Companion.phoneStatus(), false));
+            phoneRow[0] = new GameMenu.Item("display", "Phone viewer", false, () -> {
+                phoneRow[0].value(dev.peanuts.Companion.phoneStatus(), false);
+                menu.close(() -> dev.peanuts.PhoneLink.show(a, true, null));
+            });
             phoneRow[0].value(dev.peanuts.Companion.phoneStatus(), false);
             rows.add(phoneRow[0]);
         }
