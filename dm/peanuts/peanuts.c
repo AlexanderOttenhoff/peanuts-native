@@ -922,10 +922,11 @@ static void *rt_thread(void *arg) {
     // the patch went in beside the running game (seen on a device). This thread is none of the game's and none the game waits for
     rt_start();
     if (!g_rt) return NULL;
-    // The phone bridge, when the title's "Serve to a phone" is on (the launcher sets PN_BRIDGE_PORT): a viewer that shows the page keeps the runtime drawing
+    // The phone bridge, when Settings › Screens › Companion on another device is on (the launcher sets PN_BRIDGE_PORT, and PN_BRIDGE_TOKEN, the code its
+    // QR code carries): a viewer that shows the page keeps the runtime drawing
     { const char *bp = getenv("PN_BRIDGE_PORT"); int port = bp ? atoi(bp) : 0;
       if (port > 0 && port < 65536) {
-          PnBridgeInfo bi = {g_rt_title, g_rt_build, g_rt_package, PN_BRIDGE_RUNTIME};
+          PnBridgeInfo bi = {g_rt_title, g_rt_build, g_rt_package, PN_BRIDGE_RUNTIME, getenv("PN_BRIDGE_TOKEN")};
           PnBridgeHost bh = {rt_bridge_touch};
           pn_bridge_start(port, &bi, &bh);
       } }
@@ -1058,6 +1059,7 @@ void nxhost_peanuts_panel(int w, int h) {
 
 // The phone bridge for the launcher's in-game Companion row: the port it listens on (0: off), viewers connected and showing the page
 void nxhost_peanuts_bridge(int *port, int *clients, int *showing) { pn_bridge_state(port, clients, showing); }
+int nxhost_peanuts_bridge_token(const char *token) { return pn_bridge_token(token); }
 
 // The page's window is shown (1) or gone (0), told by the launcher (dev.peanuts.CompanionPresentation onStart / onStop, dev.peanuts.Companion away / back). The tick
 // thread puts it together with the window's polls and tells the runtime (rt_thread); a finger that was down when the window went is released then
