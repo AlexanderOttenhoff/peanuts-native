@@ -89,7 +89,8 @@ public final class PhoneLink {
 
     /**
      * The QR code sheet: the code to scan, the address in words (the viewer's Advanced screen takes it typed), New code and Done. In a game (inGame) it closes
-     * by itself once a phone shows the page. changed runs after New code (a settings row says so again).
+     * by itself once a phone shows the page; outside a game, once a phone with the code says hello to the launcher's lobby (PhoneLobby). changed runs after New
+     * code (a settings row says so again).
      */
     public static void show(Activity a, boolean inGame, Runnable changed) {
         String url = url(a);
@@ -121,10 +122,20 @@ public final class PhoneLink {
                         .setPositiveButton("New code", (y, v) -> {
                             String k = newCode(a);
                             if (inGame) { try { Bridge.phoneToken(k); } catch (UnsatisfiedLinkError ignored) {} }
+                            else PhoneLobby.newCode();
                             if (changed != null) changed.run();
                             show(a, inGame, changed);
                         }).setNegativeButton("Cancel", null).show())
                 .create();
+        if (!inGame) {   // the launcher's lobby answers the phone: the sheet closes once one with the code says hello
+            PhoneLobby.resume(a);
+            PhoneLobby.onPaired(() -> {
+                if (!dlg.isShowing()) return;
+                dlg.dismiss();
+                Toast.makeText(a, "Paired: the phone shows the companion when a game starts", Toast.LENGTH_LONG).show();
+            });
+            dlg.setOnDismissListener(x -> PhoneLobby.onPaired(null));
+        }
         if (inGame) {   // closes by itself once a phone shows the page
             Handler h = new Handler(Looper.getMainLooper());
             int before = showing();
