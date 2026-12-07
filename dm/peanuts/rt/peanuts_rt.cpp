@@ -424,6 +424,16 @@ int pn_rt_frame(PnRt* rt, uint32_t* w, uint32_t* h, uint32_t* out_rgba, size_t o
     return 1;
 }
 
+void pn_rt_page_to_panel(PnRt* rt, float fx, float fy, uint32_t* x, uint32_t* y) {
+    if (rt == nullptr || x == nullptr || y == nullptr) {
+        return;
+    }
+    // The canvas rect ModRuntime::Tick stores for frontends' scripted touches (TouchRect), the inverse of how a touch is read
+    const auto [px, py] = rt->system.gpu.DSModAux().NormalisedToPanel(std::clamp(fx, 0.0f, 1.0f), std::clamp(fy, 0.0f, 1.0f));
+    *x = px;
+    *y = py;
+}
+
 void pn_rt_touch(PnRt* rt, uint32_t finger_id, uint32_t x, uint32_t y, int down) {
     if (rt == nullptr) {
         return;
