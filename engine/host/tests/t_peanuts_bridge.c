@@ -7,8 +7,10 @@
 //   5. presence: "view shown" counts until 1.5 s after the last message; "view hidden" at once;
 //   6. the viewer's panel is the one reported while it shows the page;
 //   7. touches reach the host with ids of their own, and a finger still down is lifted when the viewer goes;
-//   8. haptics and the game's state arrive as messages; raw frames for a viewer that does not take QOI.
-// `t_peanuts_bridge serve [port]` instead serves a moving test page until stopped, for the CLI inspector (totk-map tools/companion-inspect.py).
+//   8. haptics and the game's state arrive as messages; raw frames for a viewer that does not take QOI;
+//   9. the pairing code: a hello without it, or with another, gets error "token" and is closed; welcome tells the game's state; a code that is not one is refused;
+//      a new code while serving closes the viewers the old one let in, and from then on only the new one is taken.
+// `t_peanuts_bridge serve [port] [code]` instead serves a moving test page until stopped, for the CLI inspector (totk-map tools/companion-inspect.py --token).
 #define _GNU_SOURCE
 #include "../../peanuts/peanuts_bridge.c"
 #include <netdb.h>
@@ -99,11 +101,11 @@ static void paint(int phase) {
 }
 static void box(int x0, int y0, int w, int h, uint32_t c) { for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) g_page[y * PW + x] = c; }
 
-static int serve(int port) {
-    PnBridgeInfo bi = {0x010015100B514000ull, "0000000000000000", "test-page", 25};
+static int serve(int port, const char *token) {
+    PnBridgeInfo bi = {0x010015100B514000ull, "0000000000000000", "test-page", 25, token};
     PnBridgeHost bh = {host_touch};
     if (pn_bridge_start(port, &bi, &bh)) return 1;
-    printf("serving a %dx%d test page on ws://127.0.0.1:%d/v1 (a marker moves, a fade every 10 s); Ctrl-C stops\n", PW, PH, port);
+    printf("serving a %dx%d test page on ws://127.0.0.1:%d/v1 (a marker moves, a fade every 10 s)%s; Ctrl-C stops\n", PW, PH, port, token ? ", the pairing code given" : ", no pairing code");
     paint(0); pn_bridge_publish(PW, PH, g_page, 0, 0, PW, PH);
     int bx = 0, last_n = 0;
     for (int tick = 0;; tick++) {
@@ -121,7 +123,7 @@ static int serve(int port) {
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     int port = 20000 + getpid() % 20000;
-    if (argc > 1 && !strcmp(argv[1], "serve")) return serve(argc > 2 ? atoi(argv[2]) : PN_BRIDGE_DEFAULT_PORT);
+    if (argc > 1 && !strcmp(argv[1], "serve")) return serve(argc > 2 ? atoi(argv[2]) : PN_BRIDGE_DEFAULT_PORT, argc > 3 ? argv[3] : NULL);
 
     // 1. QOI
     {
@@ -142,8 +144,11 @@ int main(int argc, char **argv) {
         check(pn_bridge_qoi(g_page, PW, PW, PH, enc, 100) == 0, "QOI: a buffer too small is refused, not overrun");
     }
 
-    // 2. handshake
-    PnBridgeInfo bi = {0x010015100B514000ull, "FF773E90", "wonder", 25};
+    // 2. handshake. A code that is not one (too long, or characters a QR code's k does not have) is refused before anything listens
+    #define CODE "Zm9vYmFyYmF6cXV4LTEyMw"
+    PnBridgeInfo badcode = {0x010015100B514000ull, "FF773E90", "wonder", 25, "no spaces\"allowed"};
+    check(pn_bridge_start(port, &badcode, NULL) == -1 && !pn_bridge_running(), "a pairing code with other characters is refused: not serving");
+    PnBridgeInfo bi = {0x010015100B514000ull, "FF773E90", "wonder", 25, CODE};
     PnBridgeHost bh = {host_touch};
     check(pn_bridge_start(port, &bi, &bh) == 0 && pn_bridge_running(), "the bridge listens");
     char resp[1024];
@@ -156,10 +161,10 @@ int main(int argc, char **argv) {
     // 3. hello, welcome, the whole page first
     paint(0);
     pn_bridge_publish(PW, PH, g_page, 0, 0, PW, PH);   // before the viewer says hello: kept, sent once it does
-    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"client\":{\"name\":\"t_peanuts_bridge\"},\"caps\":{\"encodings\":[\"qoi\",\"raw\"],\"ack\":true}}");
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"client\":{\"name\":\"t_peanuts_bridge\"},\"caps\":{\"encodings\":[\"qoi\",\"raw\"],\"ack\":true},\"k\":\"" CODE "\"}");
     int op; size_t len; uint8_t *m = cl_recv(fd, &op, &len, 2000);
     check(m && op == 1 && strstr((char *)m, "\"t\":\"welcome\"") && strstr((char *)m, "\"title_id\":\"010015100B514000\"") && strstr((char *)m, "\"encoding\":\"qoi\"")
-          && strstr((char *)m, "\"canvas\":{\"w\":320,\"h\":240}"), "welcome: the game, QOI chosen, the canvas");
+          && strstr((char *)m, "\"canvas\":{\"w\":320,\"h\":240}") && strstr((char *)m, "\"state\":\"resumed\""), "welcome: the game and its state, QOI chosen, the canvas");
     if (m) printf("     (%s)\n", m);
     free(m);
     View v = {0};
@@ -216,10 +221,60 @@ int main(int argc, char **argv) {
 
     // raw frames
     fd = cl_connect(port, "/v1", resp, sizeof resp);
-    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]}}");
-    View r = {0}; int ok = 0;
-    while ((m = cl_recv(fd, &op, &len, 500))) { if (op == 2) ok = apply_frame(&r, m, len) && m[1] == 0 && !memcmp(r.pic, g_page, sizeof g_page); free(m); if (ok) break; }
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"" CODE "\"}");
+    View r = {0}; int ok = 0, susp = 0;
+    while ((m = cl_recv(fd, &op, &len, 500))) { if (op == 1 && strstr((char *)m, "\"t\":\"welcome\"")) susp = strstr((char *)m, "\"state\":\"suspended\"") != NULL; if (op == 2) ok = apply_frame(&r, m, len) && m[1] == 0 && !memcmp(r.pic, g_page, sizeof g_page); free(m); if (ok) break; }
     check(ok, "a viewer without QOI gets raw RGBA frames");
+    check(susp, "a viewer joining while the game is paused is told so in welcome");
+    close(fd); ms(100);
+
+    // 9. the pairing code: none, an old one, one longer than the code with it as a prefix, then the right one after all that
+    const char *wrong[] = {"{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]}}",
+                           "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"b2xkY29kZW9sZGNvZGUxMg\"}",
+                           "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"" CODE "x\"}",
+                           "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"Zm9vYmFy\"}"};
+    const char *what[] = {"no code", "an old code", "the code with more after it", "the start of the code"};
+    for (int w = 0; w < 4; w++) {
+        fd = cl_connect(port, "/v1", resp, sizeof resp);
+        cl_send(fd, wrong[w]);
+        int err = 0, frames = 0, welcomed = 0, closed = 0;
+        for (int k = 0; k < 20; k++) {
+            m = cl_recv(fd, &op, &len, 500);
+            if (!m) { char b; closed = recv(fd, &b, 1, 0) == 0; break; }
+            if (op == 1) { err |= strstr((char *)m, "\"t\":\"error\"") && strstr((char *)m, "\"code\":\"token\""); welcomed |= strstr((char *)m, "\"welcome\"") != NULL; }
+            frames += op == 2; free(m);
+        }
+        char line[160]; snprintf(line, sizeof line, "a hello with %s: error token, no welcome, no frame, closed", what[w]);
+        check(err && !welcomed && !frames && closed, line);
+        close(fd); ms(50);
+    }
+    pn_bridge_state(&port_s, &cl, &sh);
+    check(cl == 0, "refused viewers are not left connected");
+
+    // a new code while serving (New code in the in-game menu)
+    check(pn_bridge_token("bad code") == -1 && pn_bridge_token("") == -1, "a new code that is not one changes nothing");
+    fd = cl_connect(port, "/v1", resp, sizeof resp);
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"" CODE "\"}");
+    int welcomed = 0;
+    while ((m = cl_recv(fd, &op, &len, 300))) { welcomed |= op == 1 && strstr((char *)m, "\"welcome\"") != NULL; free(m); }
+    check(welcomed && pn_bridge_token("bmV3Y29kZV9uZXdjb2RlXzE") == 0, "a viewer with the code is in; the console takes a new code");
+    int told = 0, gone = 0;
+    for (int k = 0; k < 20; k++) {
+        m = cl_recv(fd, &op, &len, 800);
+        if (!m) { char b; gone = recv(fd, &b, 1, 0) == 0; break; }
+        told |= op == 1 && strstr((char *)m, "\"code\":\"token\"") != NULL; free(m);
+    }
+    check(told && gone, "the viewer the old code let in is told (error token) and closed");
+    close(fd); ms(50);
+    fd = cl_connect(port, "/v1", resp, sizeof resp);
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"" CODE "\"}");
+    told = 0; while ((m = cl_recv(fd, &op, &len, 300))) { told |= op == 1 && strstr((char *)m, "\"code\":\"token\"") != NULL; free(m); }
+    check(told, "the old code is refused from then on");
+    close(fd); ms(50);
+    fd = cl_connect(port, "/v1", resp, sizeof resp);
+    cl_send(fd, "{\"t\":\"hello\",\"proto\":1,\"caps\":{\"encodings\":[\"raw\"]},\"k\":\"bmV3Y29kZV9uZXdjb2RlXzE\"}");
+    welcomed = 0; while ((m = cl_recv(fd, &op, &len, 300))) { welcomed |= op == 1 && strstr((char *)m, "\"welcome\"") != NULL; free(m); }
+    check(welcomed, "and the new one is taken");
     close(fd); ms(100);
     free(v.pic); free(r.pic);
 
