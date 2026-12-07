@@ -244,6 +244,11 @@ int pn_rt_frame(PnRt* rt, uint32_t* w, uint32_t* h, uint32_t* out_rgba, size_t o
 /// drag-and-drop) work exactly as on a real second screen. `down` false removes that finger.
 void pn_rt_touch(PnRt* rt, uint32_t finger_id, uint32_t x, uint32_t y, int down);
 
+/// A point on the page (`fx`, `fy`: 0..1 of the canvas's width and height) in panel pixels for pn_rt_touch, through the rect the
+/// runtime maps touches by (the canvas letterboxed in the panel under Companion Ratio Fit, the whole panel under Stretch or
+/// when the shapes agree). The rect is measured each tick, so it follows a new panel from the next tick on. Any thread.
+void pn_rt_page_to_panel(PnRt* rt, float fx, float fy, uint32_t* x, uint32_t* y);
+
 /// Switches to the page with this manifest id (e.g. "gear"). Returns 1 when found.
 int pn_rt_set_page(PnRt* rt, const char* page_id);
 
