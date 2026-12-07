@@ -93,20 +93,28 @@ public final class PhoneLobby {
 
     /** New code: phones the old code let in are told (error token) and dropped, as the game's bridge does */
     public static synchronized void newCode() {
-        for (Socket s : new ArrayList<>(clients)) { send(s, "{\"t\":\"error\",\"code\":\"token\",\"message\":\"the console shows a new code: scan it\"}"); close(s); }
+        drop(new ArrayList<>(clients), "{\"t\":\"error\",\"code\":\"token\",\"message\":\"the console shows a new code: scan it\"}");
     }
 
     /** The QR sheet in Settings closes when a phone with the code says hello (null: no sheet) */
     public static synchronized void onPaired(Runnable r) { onPaired = r; }
 
     private static void stop(String last) {
-        for (Socket s : new ArrayList<>(clients)) { if (last != null) send(s, last); close(s); }
+        drop(new ArrayList<>(clients), last);
         clients.clear();
         if (server != null) {
             try { server.close(); } catch (IOException ignored) {}
             server = null;
             Log.i(TAG, "phone lobby: stopped" + (last != null ? " (a game starts)" : ""));
         }
+    }
+
+    /** Tells phones the last word (null: none) and closes them, on a thread of its own: the callers run on the main thread, where Android refuses network writes */
+    private static void drop(List<Socket> phones, String last) {
+        if (phones.isEmpty()) return;
+        Thread t = new Thread(() -> { for (Socket c : phones) { if (last != null) send(c, last); close(c); } }, "pn-lobby-bye");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static void accept(ServerSocket s) {
