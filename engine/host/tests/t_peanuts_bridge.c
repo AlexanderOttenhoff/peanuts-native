@@ -10,7 +10,7 @@
 //   8. haptics and the game's state arrive as messages; raw frames for a viewer that does not take QOI;
 //   9. the pairing code: a hello without it, or with another, gets error "token" and is closed; welcome tells the game's state; a code that is not one is refused;
 //      a new code while serving closes the viewers the old one let in, and from then on only the new one is taken.
-// `t_peanuts_bridge serve [port] [code]` instead serves a moving test page until stopped, for the CLI inspector (totk-map tools/companion-inspect.py --token).
+// `t_peanuts_bridge serve [port] [code]` instead serves a moving test page until stopped, for the CLI inspector (tools/companion-inspect.py --token in the duo-companion repository).
 #define _GNU_SOURCE
 #include "../../peanuts/peanuts_bridge.c"
 #include <netdb.h>
