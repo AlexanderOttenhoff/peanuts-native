@@ -355,6 +355,13 @@ static void br_on_text(int i, const char *s, size_t len) {
         const char *encend = enc ? memchr(enc, ']', (size_t)(end - enc)) : NULL;
         c->qoi = enc && encend && memmem(enc, (size_t)(encend - enc), "\"qoi\"", 5);
         c->acks = br_jnum(s, end, "ack", &v) && v != 0;
+        // Optional: the drawing area already in hello (panel {w, h}), taken as a panel message would be, so it is known before the first frame
+        const char *pv = br_jval(s, end, "panel"), *pe = pv && *pv == '{' ? memchr(pv, '}', (size_t)(end - pv)) : NULL;
+        double hw = 0, hh = 0;
+        if (pe && br_jnum(pv, pe, "w", &hw) && br_jnum(pv, pe, "h", &hh) && hw >= 1 && hh >= 1 && hw < 16384 && hh < 16384) {
+            atomic_store(&br_panel_w[i], (uint32_t)hw); atomic_store(&br_panel_h[i], (uint32_t)hh);
+            atomic_store(&br_panel_at[i], atomic_fetch_add(&br_panel_counter, 1) + 1);
+        }
         char m[640];
         pthread_mutex_lock(&BR.mu);
         uint32_t pw = BR.pw, ph = BR.ph;
