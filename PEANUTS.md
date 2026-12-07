@@ -542,7 +542,7 @@ check and the upstream edit list are gone with it.
   that is not one, a new code while serving), `peanuts/tests/test_qrcodegen_vendor.py`. The inspector takes `--token` or a `pncompanion://` address. The APK
   builds (`-PnxApp=peanuts -PnxAppId=peanutsdev -PnxPackEngine=fake`). On the RP6 with a Pixel 8 Pro the same day: Wonder 1.2.1 (`FF773E90…`) and
   Metroid Dread (`646761F6…`) paired with the code and showed live pages. Dread's drawing thread took 43.7% of one core while the phone showed its page
-  (8.3% before), worth a look. Then the **lobby** (`dev.peanuts.PhoneLobby`): while the switch is on and no game runs, the launcher's process answers on 8765
+  (8.3% before), but over a loading spinner that redraws every frame (owner), so not a steady cost. Then the **lobby** (`dev.peanuts.PhoneLobby`): while the switch is on and no game runs, the launcher's process answers on 8765
   with the same code check (`welcome` `game.state` "none"), so a scan connects at once and the Settings QR sheet closes. `Screens.startGame` sends `game`
   "starting" and lets go of the port; a watcher brings the lobby back once no live `:game` process runs. The bridge retries its bind for 5 s. The row's
   tap only switches it; a **Pairing code** row (while on) shows the code again.
