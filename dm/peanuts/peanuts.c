@@ -18,6 +18,7 @@
 #include "../host/dm.h"
 #include "../host/plat/plat.h"
 #include <inttypes.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -894,14 +895,16 @@ static void rt_panel_apply(void) {
     pthread_mutex_unlock(&g_panel_mu);
 }
 
-// A finger on a phone viewer, in page pixels: to the runtime in the panel's pixels (pn_rt_touch scales the panel to the page)
+// A finger on a phone viewer, in page pixels: to the runtime in the panel's pixels, through the rect the runtime reads touches by
+// (pn_rt_page_to_panel). Not a stretch to the panel: with a phone's portrait panel the runtime letterboxes the page, and a stretched
+// tap landed above or below it (the courses button at page 1000,198 reached panel 813,411 on a 1008 x 2244 panel, above the page)
 static void rt_bridge_touch(uint32_t id, float x, float y, int down) {
     PnRt *rt = g_rt; if (!rt) return;
     pthread_mutex_lock(&g_frame_mu); uint32_t fw = g_frame_w, fh = g_frame_h; pthread_mutex_unlock(&g_frame_mu);
-    uint32_t pw = atomic_load(&g_panel_eff_w), ph = atomic_load(&g_panel_eff_h);
-    if (fw && fh && pw && ph) { x = x * (float)pw / (float)fw; y = y * (float)ph / (float)fh; }
     if (x < 0) x = 0; if (y < 0) y = 0;
-    pn_rt_touch(rt, id, (uint32_t)x, (uint32_t)y, down);
+    uint32_t px = (uint32_t)x, py = (uint32_t)y;
+    if (fw && fh) pn_rt_page_to_panel(rt, (x + 0.5f) / (float)fw, (y + 0.5f) / (float)fh, &px, &py);   // the pixel's centre
+    pn_rt_touch(rt, id, px, py, down);
 }
 
 // The runtime ticks on a thread of its own at the rate it counts with, 60 a second (PN_RT_TICK_HZ; Eden: a 60 Hz timing event), whatever the game's frame rate is and
@@ -1029,11 +1032,20 @@ void nxhost_peanuts_frame_again(void) { pthread_mutex_lock(&g_frame_mu); if (g_f
 
 void nxhost_peanuts_touch(int id, float x, float y, int down) {
     if (!g_rt || x < 0 || y < 0) return;
-    // In the launcher's page view's pixels; while a phone viewer's panel is the runtime's (rt_panel_apply), scaled to that one
+    // In the launcher's page view's pixels. While a phone viewer's panel is the runtime's (rt_panel_apply): the point on the page the
+    // view shows there (it fits the page as FIT_CENTER does), then into that panel through the runtime's touch rect (pn_rt_page_to_panel)
     uint32_t lw = (uint32_t)atomic_load(&g_panel_w), lh = (uint32_t)atomic_load(&g_panel_h), ew = atomic_load(&g_panel_eff_w), eh = atomic_load(&g_panel_eff_h);
     if (!lw || !lh) { lw = 1240; lh = 1080; }
-    if (ew && eh && (ew != lw || eh != lh)) { x = x * (float)ew / (float)lw; y = y * (float)eh / (float)lh; }
-    pn_rt_touch(g_rt, (uint32_t)id, (uint32_t)x, (uint32_t)y, down);
+    uint32_t px = (uint32_t)x, py = (uint32_t)y;
+    if (ew && eh && (ew != lw || eh != lh)) {
+        pthread_mutex_lock(&g_frame_mu); uint32_t fw = g_frame_w, fh = g_frame_h; pthread_mutex_unlock(&g_frame_mu);
+        if (!fw || !fh) { fw = 1240; fh = 1080; }
+        float s = fminf((float)lw / (float)fw, (float)lh / (float)fh), ox = ((float)lw - (float)fw * s) / 2, oy = ((float)lh - (float)fh * s) / 2;
+        float fx = (x - ox) / ((float)fw * s), fy = (y - oy) / ((float)fh * s);
+        if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) { if (down) return; fx = fminf(fmaxf(fx, 0), 0.999f); fy = fminf(fmaxf(fy, 0), 0.999f); }   // a down in the view's bars is no touch; a lift always goes through
+        pn_rt_page_to_panel(g_rt, fx, fy, &px, &py);
+    }
+    pn_rt_touch(g_rt, (uint32_t)id, px, py, down);
 }
 
 // The page view's size in pixels (the launcher, when the view is laid out and when it changes). From then on touches are in these pixels (pn_rt_touch scales panel
