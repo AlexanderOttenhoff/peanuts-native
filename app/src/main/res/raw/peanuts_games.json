@@ -81,6 +81,11 @@
     "01008FE00E2F6000",
     "0100EB100AB42000",
     "01000EA014150000",
+    "01006B7014156000",
+    "01002E2014158000",
+    "01004B301415A000",
+    "0100AA201415C000",
+    "0100AA001415E000",
     "0100C5000F294000",
     "010093C0215B4000",
     "0100A9D01C446000",
@@ -1409,9 +1414,14 @@
           "version": "v262144",
           "number": 262144,
           "display": "1.2.0"
+        },
+        {
+          "version": "v196608",
+          "number": 196608,
+          "display": "1.2.0"
         }
       ],
-      "readme_update": "1.2.0",
+      "readme_update": "1.2.0, 1.2.0",
       "package": "v262144",
       "companion": false,
       "since": "0.1.9",
@@ -1421,6 +1431,66 @@
       "aka": [],
       "profile": "games/01000EA014150000/game.tsv",
       "note": "games/01000EA014150000/README.md"
+    },
+    {
+      "title_id": "01006B7014156000",
+      "name": "FINAL FANTASY II (Pixel Remaster)",
+      "profile_name": "FINAL FANTASY II (Pixel Remaster)",
+      "builds": [
+        {
+          "version": "v196608",
+          "number": 196608,
+          "display": "1.2.0"
+        }
+      ],
+      "readme_update": "1.2.0",
+      "package": "v196608",
+      "companion": false,
+      "since": "0.2.2",
+      "contributors": [],
+      "aka": [],
+      "profile": "games/01006B7014156000/game.tsv",
+      "note": "games/01006B7014156000/README.md"
+    },
+    {
+      "title_id": "01002E2014158000",
+      "name": "FINAL FANTASY III (Pixel Remaster)",
+      "profile_name": "FINAL FANTASY III (Pixel Remaster)",
+      "builds": [
+        {
+          "version": "v196608",
+          "number": 196608,
+          "display": "1.2.0"
+        }
+      ],
+      "readme_update": "1.2.0",
+      "package": "v196608",
+      "companion": false,
+      "since": "0.2.2",
+      "contributors": [],
+      "aka": [],
+      "profile": "games/01002E2014158000/game.tsv",
+      "note": "games/01002E2014158000/README.md"
+    },
+    {
+      "title_id": "01004B301415A000",
+      "name": "FINAL FANTASY IV (Pixel Remaster)",
+      "profile_name": "FINAL FANTASY IV (Pixel Remaster)",
+      "builds": [
+        {
+          "version": "v262144",
+          "number": 262144,
+          "display": "1.2.0"
+        }
+      ],
+      "readme_update": "1.2.0",
+      "package": "v262144",
+      "companion": false,
+      "since": "0.2.2",
+      "contributors": [],
+      "aka": [],
+      "profile": "games/01004B301415A000/game.tsv",
+      "note": "games/01004B301415A000/README.md"
     },
     {
       "title_id": "0100606026F12000",
@@ -1493,6 +1563,46 @@
       "aka": [],
       "profile": "games/010038B015560000/game.tsv",
       "note": "games/010038B015560000/README.md"
+    },
+    {
+      "title_id": "0100AA201415C000",
+      "name": "FINAL FANTASY V (Pixel Remaster)",
+      "profile_name": "FINAL FANTASY V (Pixel Remaster)",
+      "builds": [
+        {
+          "version": "v327680",
+          "number": 327680,
+          "display": "1.2.0"
+        }
+      ],
+      "readme_update": "1.2.0",
+      "package": "v327680",
+      "companion": false,
+      "since": "0.2.2",
+      "contributors": [],
+      "aka": [],
+      "profile": "games/0100AA201415C000/game.tsv",
+      "note": "games/0100AA201415C000/README.md"
+    },
+    {
+      "title_id": "0100AA001415E000",
+      "name": "FINAL FANTASY VI (Pixel Remaster)",
+      "profile_name": "FINAL FANTASY VI (Pixel Remaster)",
+      "builds": [
+        {
+          "version": "v393216",
+          "number": 393216,
+          "display": "1.2.1"
+        }
+      ],
+      "readme_update": "1.2.1",
+      "package": "v393216",
+      "companion": false,
+      "since": "0.2.2",
+      "contributors": [],
+      "aka": [],
+      "profile": "games/0100AA001415E000/game.tsv",
+      "note": "games/0100AA001415E000/README.md"
     },
     {
       "title_id": "0100EB100AB42000",

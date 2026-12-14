@@ -3,7 +3,7 @@
 <!-- Written by scripts/games_catalog.py from release/games.tsv, release/release-titles.txt and the profiles. Edit release/games.tsv,
 not this page. -->
 
-Peanuts Native 0.2.2.1 includes 197 games. The Companion column shows whether a game appears in the Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. Updates are shown as version numbers or numeric update IDs.
+Peanuts Native 0.2.2.1 includes 202 games. The Companion column shows whether a game appears in the Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. Updates are shown as version numbers or numeric update IDs.
 
 | Game | Title ID | Game update | Companion | Brought by |
 |---|---|---|---|---|
@@ -61,10 +61,15 @@ Peanuts Native 0.2.2.1 includes 197 games. The Companion column shows whether a 
 | Europa | `0100C8E01DD16000` | 1.4.0 | No |  |
 | FANTASIAN Neo Dimension | `01001BB01E8E2000` | 1.0.0, 1.0.2 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
 | FANTASY LIFE i: The Girl Who Steals Time | `0100755017EE0000` | 1.5.0, 2.2.0 | Yes | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| FINAL FANTASY (Pixel Remaster) | `01000EA014150000` | 1.2.0 | No | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
+| FINAL FANTASY (Pixel Remaster) | `01000EA014150000` | 1.2.0, 1.2.0 | No | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
+| FINAL FANTASY II (Pixel Remaster) | `01006B7014156000` | 1.2.0 | No |  |
+| FINAL FANTASY III (Pixel Remaster) | `01002E2014158000` | 1.2.0 | No |  |
+| FINAL FANTASY IV (Pixel Remaster) | `01004B301415A000` | 1.2.0 | No |  |
 | FINAL FANTASY RESONANCE | `0100606026F12000` | 1.0.1 | Yes |  |
 | FINAL FANTASY RESONANCE (Asian release) | `0100B8A026F14000` | 1.0.1 | No | <a href="https://github.com/joonhyuk"><img src="https://img.shields.io/badge/joonhyuk-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="joonhyuk"></a> |
 | FINAL FANTASY TACTICS - The Ivalice Chronicles | `010038B015560000` | 1.2.0, 1.4.0, 1.5.0 | No |  |
+| FINAL FANTASY V (Pixel Remaster) | `0100AA201415C000` | 1.2.0 | No |  |
+| FINAL FANTASY VI (Pixel Remaster) | `0100AA001415E000` | 1.2.1 | No |  |
 | FINAL FANTASY XII THE ZODIAC AGE | `0100EB100AB42000` | 1.1.0 | No | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
 | Fire Emblem Engage | `0100A6301214E000` | 2.0.0 | Yes |  |
 | Fire Emblem: Three Houses | `010055D009F78000` | 1.2.0 | Yes |  |
