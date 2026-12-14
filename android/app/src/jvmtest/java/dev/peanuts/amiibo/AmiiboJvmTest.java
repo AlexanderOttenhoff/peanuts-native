@@ -184,6 +184,23 @@ public final class AmiiboJvmTest {
         check(AmiiboStore.forGame(AmiiboStore.list(files), smo, fits).get(0).key.equals(other.key), "one placed in the game counts though the table does not list it");
         check(AmiiboStore.forGame(AmiiboStore.list(files), "0100F43008C44000", Collections.emptySet()).isEmpty(), "none for a game without amiibo");
 
+        // the next one not used today: in turn after the one placed last, skipping today's, wrapping round
+        List<String> order = java.util.Arrays.asList("a", "b", "c", "d");
+        java.util.Map<String, Long> at = new java.util.HashMap<>();
+        check("a".equals(AmiiboStore.nextUnused(order, at, 1000)), "the first when none was placed");
+        at.put("b", 1500L);
+        check("c".equals(AmiiboStore.nextUnused(order, at, 1000)), "the one after the one placed last");
+        at.put("c", 1600L); at.put("d", 500L);
+        check("d".equals(AmiiboStore.nextUnused(order, at, 1000)), "one placed before today counts as not used");
+        at.put("d", 1700L);
+        check("a".equals(AmiiboStore.nextUnused(order, at, 1000)), "round to the start");
+        at.put("a", 1800L);
+        check(AmiiboStore.nextUnused(order, at, 1000) == null, "none when every one was placed today");
+        check("b".equals(AmiiboStore.nextUnused(order, at, 2000)), "a new day: on in turn after the last");
+        check(AmiiboStore.nextUnused(Collections.emptyList(), at, 0) == null, "none without amiibo");
+        java.util.Map<String, Long> last = AmiiboStore.lastPlacedIn(AmiiboStore.list(files), smo);
+        check(last.containsKey(other.id) && !last.containsKey("ff00ff00ff00ff02"), "when each was placed in the game");
+
         // the games' data as the host writes it
         byte[] area = new byte[0xd8]; area[0] = 0x11; area[5] = 0x22;
         Files.write(new File(mario.dir, "area-0a0b0c0d.bin").toPath(), area);

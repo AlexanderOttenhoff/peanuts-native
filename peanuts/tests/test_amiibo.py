@@ -229,6 +229,11 @@ class InGame(unittest.TestCase):
     def test_setting(self):
         prefs = (APP / 'main/java/dev/peanuts/PeanutsPrefs.java').read_text(encoding='utf-8')
         self.assertIn('panel(c).getInt("amiibo_when", AMIIBO_SUGGEST)', prefs, 'Suggest by default')
+        self.assertIn('v > AMIIBO_NEXT ? AMIIBO_SUGGEST', prefs, 'the fourth choice is kept, not read as Suggest')
+        tab = (PKG / 'AmiiboTab.java').read_text(encoding='utf-8')
+        self.assertIn('"Place the next one not used today"', tab)
+        watch = (PKG / 'AmiiboWatch.java').read_text(encoding='utf-8')
+        self.assertIn('when == PeanutsPrefs.AMIIBO_NEXT', watch, 'the fourth choice acts')
 
     def test_show(self):
         show = (APP / 'main/java/dev/peanuts/ui/AmiiboShow.java').read_text(encoding='utf-8')
