@@ -234,6 +234,9 @@ class InGame(unittest.TestCase):
         self.assertIn('"Place next in cycle"', tab)
         watch = (PKG / 'AmiiboWatch.java').read_text(encoding='utf-8')
         self.assertIn('when == PeanutsPrefs.AMIIBO_NEXT', watch, 'the fourth choice acts')
+        stand = (PKG / 'AmiiboStand.java').read_text(encoding='utf-8')
+        self.assertIn('if (r == 1) AmiiboStore.placed(o, titleId, now);', stand, 'placed counts only when the game found it')
+        self.assertIn('AmiiboStand.follow(s);', watch, 'one kept for the next search counts when the game finds it')
 
     def test_show(self):
         show = (APP / 'main/java/dev/peanuts/ui/AmiiboShow.java').read_text(encoding='utf-8')

@@ -562,6 +562,13 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** `AmiiboBin` knows a decrypted dump by the tag's fixed bytes at 4 and 0x28 and reads its UID (0x1D4), ID (0x1DC) and area (access ID at 0xB6, 0xD8 bytes at 0xDC, when bit 5 of 0x2C says there is one); the import keeps it as `area-<access ID>.bin`, which the stand hands to a game that opens that access ID. An encrypted dump still gives only ID and UID, and the import's line and the amiibo's page say its game data stays behind. No keys are read; nothing is written back to the file ([peanuts-docs/players/AMIIBO.md](../players/AMIIBO.md)). Tests: `AmiiboJvmTest` (`tests/test_amiibo.py`).
 - **Found on:** [The Legend of Zelda: Breath of the Wild](../../games/01007EF00011E000/README.md) 1.6.0, a Wolf Link figure with hearts from Twilight Princess HD, on 0.1.11 (issue #2014, Poco F6). Applies to every game that reads data a figure carries.
 
+### An amiibo counts as placed in a game only once the game finds it
+
+- **Symptom:** an amiibo the game never read still counted as placed in it: its card and page counted the placement, and Place my last one at once took it as the last one placed. It happens when the game stops looking during the placing show, so the stand keeps the amiibo for the game's next search (log: `amiibo: <name> placed (ready)`), and the amiibo is then taken off in the tab or the game closes before it looks again.
+- **Cause:** `AmiiboStand.place` recorded the placement (`placed.tsv`, `AmiiboStore.placed`) whenever the host took the amiibo, for its next search as well as for the search under way.
+- **Fix:** the placement is recorded at once only when the searching game found it (`amiiboPlace` 1). One kept for the next search (2) is recorded when the stand shows the game found it (`AmiiboStand.follow`, from the watch's ticks), and forgotten when it leaves the stand unread. What the game then makes of it does not matter: one it reads and gives nothing for (Tears of the Kingdom's amiibo already used today) still counts.
+- **Found on:** [The Legend of Zelda: Tears of the Kingdom](../../games/0100F2C0115B6000/README.md) 1.4.3, reading the code while placing amiibo one after another; applies to every game with amiibo.
+
 ### Vibration values flushed by the SDK's vibration graph
 
 - **Symptom:** abort in `nn::sm::Initialize` under `nn::hid::VibrationNode::Update`.
