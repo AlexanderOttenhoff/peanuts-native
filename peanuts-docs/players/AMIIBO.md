@@ -81,7 +81,9 @@ reads the stand only while the game has its amiibo library open: a thread sleeps
 starts. After the game has looked for 0.4 s,
 once per search, a card slides in over the game (Suggest, the default): one of the player's own that fits, or the last placed in this game, with A Place
 and B Not now; a short row of several; or Choose an amiibo, which opens the tab. B closes the card and the game goes on looking. "When a game looks for an
-amiibo" in the tab also offers Only light up this tab and Place my last one at once. A placed amiibo comes with a short show (about
+amiibo" in the tab also offers Only light up this tab, Place my last one at once, and Place next in cycle (every amiibo for the game
+in turn, by name, after the one placed last, wrapping round: a different one each time, for games such as Tears of the Kingdom that give each
+amiibo's reward once a day). A placed amiibo comes with a short show (about
 2.3 s: the peanut cracks on the stand and the amiibo's picture, or Peanuts' own card offline, rises out of it, then stands with the line "On the stand" and its name for a good
 second; no title beside amiibo; any button skips it), and the game gets the tag when the peanut cracks. With the pictures off there is no show, and the game gets the
 tag at once. Placed from the tab

@@ -115,7 +115,7 @@ public final class AmiiboTab {
 
         box.addView(head(a, "When a game looks for an amiibo"));
         RadioGroup when = new RadioGroup(a);
-        String[] words = {"Suggest one of mine", "Only light up this tab", "Place my last one at once"};
+        String[] words = {"Suggest one of mine", "Only light up this tab", "Place my last one at once", "Place next in cycle"};
         int now = PeanutsPrefs.amiiboWhen(a);
         for (int i = 0; i < words.length; i++) {
             RadioButton r = new RadioButton(a);
@@ -129,7 +129,8 @@ public final class AmiiboTab {
             if (i == now) when.check(r.getId());
         }
         box.addView(when);
-        TextView note = note(a, "Suggest shows a small card over the game after it has looked for a moment. The game keeps looking until you place one or it stops.");
+        TextView note = note(a, "Suggest shows a small card over the game after it has looked for a moment. The game keeps looking until you place one or it stops. "
+                + "Next in cycle goes through every amiibo for this game in turn, a different one each time it looks, without opening a menu.");
         box.addView(note);
         host.style(when);
         host.style(note);

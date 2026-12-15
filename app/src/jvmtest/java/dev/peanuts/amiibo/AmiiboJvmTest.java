@@ -184,6 +184,22 @@ public final class AmiiboJvmTest {
         check(AmiiboStore.forGame(AmiiboStore.list(files), smo, fits).get(0).key.equals(other.key), "one placed in the game counts though the table does not list it");
         check(AmiiboStore.forGame(AmiiboStore.list(files), "0100F43008C44000", Collections.emptySet()).isEmpty(), "none for a game without amiibo");
 
+        // the next one: in turn after the one placed last, wrapping round
+        List<String> order = java.util.Arrays.asList("a", "b", "c", "d");
+        java.util.Map<String, Long> at = new java.util.HashMap<>();
+        check("a".equals(AmiiboStore.next(order, at)), "the first when none was placed");
+        at.put("b", 1500L);
+        check("c".equals(AmiiboStore.next(order, at)), "the one after the one placed last");
+        at.put("d", 1700L);
+        check("a".equals(AmiiboStore.next(order, at)), "round to the start");
+        at.put("a", 1800L);
+        check("b".equals(AmiiboStore.next(order, at)), "on past one placed before");
+        at.put("z", 1900L);
+        check("b".equals(AmiiboStore.next(order, at)), "one not in the order does not move it");
+        check(AmiiboStore.next(Collections.emptyList(), at) == null, "none without amiibo");
+        java.util.Map<String, Long> last = AmiiboStore.lastPlacedIn(AmiiboStore.list(files), smo);
+        check(last.containsKey(other.id) && !last.containsKey("ff00ff00ff00ff02"), "when each was placed in the game");
+
         // the games' data as the host writes it
         byte[] area = new byte[0xd8]; area[0] = 0x11; area[5] = 0x22;
         Files.write(new File(mario.dir, "area-0a0b0c0d.bin").toPath(), area);

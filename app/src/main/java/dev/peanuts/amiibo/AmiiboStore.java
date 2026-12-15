@@ -212,6 +212,24 @@ public final class AmiiboStore {
         return out;
     }
 
+    /** Per amiibo ID, when any of the player's copies of it was last placed in this game (ms); IDs never placed there are absent */
+    public static Map<String, Long> lastPlacedIn(List<Own> own, String titleId) {
+        Map<String, Long> m = new LinkedHashMap<>();
+        for (Own o : own) { long[] p = placedIn(o, titleId); if (p[0] > 0) m.merge(o.id, p[1], Math::max); }
+        return m;
+    }
+
+    /**
+     * The amiibo to place next, in turn: the one in order after the one placed last (lastPlaced: per ID, ms), wrapping round; the first when none of them was
+     * placed yet. Null without amiibo
+     */
+    public static String next(List<String> order, Map<String, Long> lastPlaced) {
+        int n = order.size(), at = -1;
+        long newest = Long.MIN_VALUE;
+        for (int i = 0; i < n; i++) { Long t = lastPlaced.get(order.get(i)); if (t != null && t > newest) { newest = t; at = i; } }
+        return n == 0 ? null : order.get((at + 1) % n);
+    }
+
     // ---- files ----
 
     static Map<String, String> props(File f) {
