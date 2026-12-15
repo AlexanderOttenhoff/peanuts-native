@@ -137,6 +137,7 @@ public final class AmiiboWatch {
         boolean changed = s.state != last.state || s.search != last.search || !s.on.equals(last.on) || !s.ready.equals(last.ready);
         AmiiboStand.Status was = last;
         last = s;
+        AmiiboStand.follow(s);
         if (s.lib && !seen) { seen = true; AmiiboStand.seen(a.getFilesDir(), titleId); }
         boolean on = s.searching();
         if (on != lit && host != null) { lit = on; host.lit(on); }

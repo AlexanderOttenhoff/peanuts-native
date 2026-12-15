@@ -73,12 +73,29 @@ public final class AmiiboStand {
     /** The stand now; an empty status without a host that has it */
     public static Status now() { return parse(Bridge.amiiboStatusSafe()); }
 
-    /** Puts one of the player's amiibo on the stand for this game: 1 the searching game found it, 2 kept for its next search, 0 refused */
+    private static AmiiboStore.Own held;   // kept for the game's next search: counted as placed only when the game finds it
+    private static String heldIn;
+
+    /**
+     * Follows the stand (AmiiboWatch's ticks): the amiibo kept for the game's next search counts as placed in it once the game finds it, whatever the game
+     * then makes of it (Tears of the Kingdom finds one already used today and gives nothing; it was still read). One taken off unread, or lost with the
+     * game, never counts
+     */
+    public static void follow(Status s) {
+        AmiiboStore.Own o = held;
+        if (o == null) return;
+        if (s.on.equals(o.key)) { held = null; AmiiboStore.placed(o, heldIn, System.currentTimeMillis()); }
+        else if (!s.ready.equals(o.key)) held = null;
+    }
+
+    /** Puts one of the player's amiibo on the stand for this game: 1 the searching game found it (counted as placed in it), 2 kept for its next search
+     *  (counted when the game finds it: follow), 0 refused */
     public static int place(Context c, AmiiboStore.Own o, String titleId) {
         AmiiboDb.Amiibo a = db(c).get(o.id);
         long now = System.currentTimeMillis();
         int r = Bridge.amiiboPlaceSafe(AmiiboTag.describe(o, a, ownerMii(c), titleId, now));
-        if (r > 0) AmiiboStore.placed(o, titleId, now);
+        if (r == 1) AmiiboStore.placed(o, titleId, now);
+        held = r == 2 ? o : null; heldIn = titleId;
         Log.i(TAG, "amiibo: " + a.title() + " placed (" + (r == 1 ? "found" : r == 2 ? "ready" : "refused") + ")");
         return r;
     }
