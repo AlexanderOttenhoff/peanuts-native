@@ -224,6 +224,14 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Found on:** [The Legend of Zelda: Link's Awakening](../../dm/games/01006BB00C6F0000/README.md) on Android 13 (Snapdragon 8 Gen 2), saves synced with Syncthing ([issue #485](https://github.com/igawa6/peanuts-native/issues/485)).
 <!-- PEANUTS end -->
 
+### Commits on a volume that folds case copy only what changed
+
+- **Symptom:** (Android) with the save on shared storage, an SD card or a picked saves folder, the game stops for many seconds at every save, longer as the save grows: Tears of the Kingdom, 636 files, waited 23 to 25 s at each photo (`save commit #N: … (clone + swap 25540851 us, …)` for four changed files), with hundreds of MediaProvider `Deleted 1 … items` lines some 30 ms apart.
+- **Cause:** `plat_clone_changed` (`plat_android.c`) gave a volume that folds case a full copy of `.work` at every commit, and the swap then moved every file into the save; since each file over a file goes in two renames and an unlink (the old one aside, `.dm-old-<name>`), that is some three FUSE operations a file. The full copy was there because `lstat` on such a volume finds `save.dat` for `SAVE.DAT`: a name differing only in case was taken as unchanged, listed in `.dm-keep`, and stage 1 deleted the old name, losing the file.
+- **Fix:** such a volume takes the delta copy too, each name of `.work` checked against the old copy's folder listing exactly (`names_load`, `names_has`); only a name that matches an old one only by case makes that commit a full copy (`save commit: … has a name that differs from the save's only in case: a full copy`). A changed file still gets the commit's time, an unchanged one keeps its own.
+- **Check:** `dm/tools/tests/test_android_saves.py` `test_case_folding_volume_copies_only_changes` (unchanged files keep their inodes on a simulated folding volume) and `test_name_differing_only_in_case_gets_a_full_copy` (the case-only rename keeps the file); each fails on the code before.
+- **Found on:** [The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md) 1.4.3 on a Retroid Pocket 6 (QCS8550, Android 13), its save in a picked folder on shared storage: 25.5 s per photo before, 1.1 to 1.4 s per commit after.
+
 ### Save data size queries
 
 - **Symptom:** SIGSEGV at address 0 in `nn::fs::GetSaveDataSizeMax`, about 13 minutes into a new game.
