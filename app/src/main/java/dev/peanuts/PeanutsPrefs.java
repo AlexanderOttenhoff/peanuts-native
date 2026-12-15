@@ -493,9 +493,9 @@ public final class PeanutsPrefs {
     public static void quickKey(Context c, int keyCode) { of(c).edit().putInt("quick_key", keyCode).apply(); }
 
     /** When a game looks for an amiibo (the quick menu's amiibo tab): Suggest one of mine (a card over the game), Only light up the tab, Place my last one
-     *  at once. In the game's prefs file ("peanuts_panel"): only the game's process reads and writes it */
-    public static final int AMIIBO_SUGGEST = 0, AMIIBO_LIGHT = 1, AMIIBO_AUTO = 2;
-    public static int amiiboWhen(Context c) { int v = panel(c).getInt("amiibo_when", AMIIBO_SUGGEST); return v < 0 || v > 2 ? AMIIBO_SUGGEST : v; }
+     *  at once, Place next in cycle (AmiiboStore.next). In the game's prefs file ("peanuts_panel"): only the game's process reads and writes it */
+    public static final int AMIIBO_SUGGEST = 0, AMIIBO_LIGHT = 1, AMIIBO_AUTO = 2, AMIIBO_NEXT = 3;
+    public static int amiiboWhen(Context c) { int v = panel(c).getInt("amiibo_when", AMIIBO_SUGGEST); return v < 0 || v > AMIIBO_NEXT ? AMIIBO_SUGGEST : v; }
     public static void amiiboWhen(Context c, int v) { panel(c).edit().putInt("amiibo_when", v).apply(); }
 
     /**

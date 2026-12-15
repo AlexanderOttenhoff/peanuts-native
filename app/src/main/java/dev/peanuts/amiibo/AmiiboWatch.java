@@ -28,7 +28,8 @@ import dev.peanuts.ui.AmiiboShow;
  * (Bridge.amiiboWaitLib: nfp's Initialize and Finalize), and only while it is open and the game is in front is the stand read, every 150 ms (AmiiboStand.now;
  * igawa6's review of #713: games without amiibo pay nothing). While the game searches, the quick menu's amiibo tab lights up. When it has searched for 0.4 s,
  * once per search, it acts as the player set it (PeanutsPrefs.amiiboWhen): Suggest shows the card over the game (AmiiboCard), Only light up the tab does
- * nothing more, Place my last one at once places the amiibo last placed in this game (the card when there is none). The quick menu never opens unasked: only
+ * nothing more, Place my last one at once places the amiibo last placed in this game (the card when there is none), Place next in cycle places the
+ * amiibo after it in turn among those for this game (next; the card when there are none). The quick menu never opens unasked: only
  * the card's Choose opens it. While the card or the show is up they take the keys (InGamePanel.menuKey and backKey ask {@link #key}); B closes the card and
  * the game goes on searching. A placed amiibo comes with the show (dev.peanuts.ui.AmiiboShow), and the game gets the tag at its crack. With the pictures
  * off there is no show: nothing would rise out of the peanut but the stand's icon, so the game gets the tag at once, as under reduced motion.
@@ -152,7 +153,25 @@ public final class AmiiboWatch {
         Set<String> fits = AmiiboPage.ids(db.fitting(titleId));
         List<AmiiboStore.Own> mine = AmiiboStore.forGame(AmiiboStore.list(a.getFilesDir()), titleId, fits);
         if (when == PeanutsPrefs.AMIIBO_AUTO && !mine.isEmpty() && AmiiboStore.placedIn(mine.get(0), titleId)[0] > 0) { place(mine.get(0)); return; }
+        if (when == PeanutsPrefs.AMIIBO_NEXT) { AmiiboStore.Own next = next(db, mine); if (next != null) { place(next); return; } }
         showCard(mine, db, fits.size());
+    }
+
+    /**
+     * Place next in cycle: the amiibo the table lists for this game, by name, then the player's others placed in it, taken in turn after the one
+     * placed in it last (a game such as Tears of the Kingdom gives each amiibo's reward once a day). The player's own copy of it when there is one, else one
+     * of the app's list made theirs. Null when there are none
+     */
+    private static AmiiboStore.Own next(AmiiboDb db, List<AmiiboStore.Own> mine) {
+        Activity a = act;
+        if (a == null) return null;
+        List<String> order = new ArrayList<>();
+        for (AmiiboDb.Amiibo x : db.fitting(titleId)) order.add(x.id);
+        for (AmiiboStore.Own o : mine) if (!order.contains(o.id)) order.add(o.id);
+        String id = AmiiboStore.next(order, AmiiboStore.lastPlacedIn(AmiiboStore.list(a.getFilesDir()), titleId));
+        if (id == null) return null;
+        for (AmiiboStore.Own o : mine) if (o.id.equals(id)) return o;
+        return ownCopy(id);
     }
 
     private static void showCard(List<AmiiboStore.Own> mine, AmiiboDb db, int fits) {
