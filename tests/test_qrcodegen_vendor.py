@@ -72,12 +72,12 @@ class Vendored(unittest.TestCase):
         self.assertIn('`qrcodegen/LICENSE` (MIT)', row[0])
 
     def test_the_app_compiles_it(self):
-        line = [s for s in (REPO / 'app/build.gradle').read_text(encoding='utf-8').splitlines() if "'../../dm/third_party/qrcodegen/java'" in s]
+        line = [s for s in (REPO / 'app/build.gradle').read_text(encoding='utf-8').splitlines() if "'../third_party/qrcodegen/java'" in s]
         self.assertEqual(len(line), 1)
         self.assertIn('java.srcDirs +=', line[0])
 
     def test_the_overlay_owns_it(self):
-        self.assertIn('third_party/qrcodegen/', (REPO / 'PEANUTS.md').read_text(encoding='utf-8'))
+        self.assertIn('third_party/qrcodegen/** linguist-generated=true', (REPO / '.gitattributes').read_text(encoding='utf-8').splitlines())
 
 
 if __name__ == '__main__':
