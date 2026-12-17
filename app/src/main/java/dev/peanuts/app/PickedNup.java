@@ -164,7 +164,7 @@ final class PickedNup implements Nup.Opener {
         }
     }
 
-    /** Remove from list: the permission goes back unless another entry uses the same document (the stand-in folder, with Prepare's work files, stays) */
+    /** Remove game: the permission goes back unless another entry uses the same document (the stand-in folder, with Prepare's work files, stays) */
     static void forget(Context c, File f) {
         String u = uriOf(c, f), k = PickedPath.keyOf(AppStorage.root(c), f);
         if (u == null) return;

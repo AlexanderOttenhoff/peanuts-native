@@ -66,7 +66,7 @@ A file of the game is no longer where the app found it: it was moved, renamed or
 3. If you moved the whole folder, add it again with Settings › Library › **Add folder**, then open the old folder's row and remove it from the list (its files stay where they are).
 4. For an update, tap **Choose another** on the **Update** card and pick the file where it is now. For a built game, tap **Pick it again**.
 
-**Remove** asks first, then takes the game off the list only; its saves and its pack stay, and a **Rescan** that finds the file brings it back. A game read straight from its NSP or XCI files (Settings › Library › **Load NSP / XCI directly**) needs them where they are at every start: "Put the missing original NSP/XCI file back before playing or rebuilding."
+**Remove** asks first, then takes the game off the list only; its saves and its pack stay, and a **Rescan** that finds the file brings it back. Its check boxes delete the game's files too ([How do I delete a game?](../faq/library.md#how-do-i-delete-a-game)). A game read straight from its NSP or XCI files (Settings › Library › **Load NSP / XCI directly**) needs them where they are at every start: "Put the missing original NSP/XCI file back before playing or rebuilding."
 
 ## Games are gone after the microSD card was removed
 

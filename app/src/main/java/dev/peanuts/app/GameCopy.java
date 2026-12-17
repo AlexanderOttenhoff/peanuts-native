@@ -26,7 +26,7 @@ import java.util.List;
  * <p>
  * The cost: the copy takes the dump's size a second time (the original can then be deleted), and Android deletes app storage with the app unless the user keeps
  * its data on uninstall (hasFragileUserData). The copy is written as &lt;name&gt;.part and renamed when complete; a cut copy is deleted at the next copy of that name.
- * Remove from list deletes a copy on request (MainActivity.confirmRemove). All files access stays the way to read a dump in place.
+ * Remove game deletes a copy on request (MainActivity.confirmRemove). All files access stays the way to read a dump in place.
  */
 final class GameCopy {
     private GameCopy() {}
@@ -161,13 +161,6 @@ final class GameCopy {
         try (Cursor c = cr.query(u, new String[] {OpenableColumns.SIZE}, null, null, null)) {
             return c != null && c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : 0;
         }
-    }
-
-    /** Deletes a copy (or a cut one) inside app storage's games folder; anything else is left alone */
-    static boolean deleteCopy(android.content.Context c, File f) {
-        if (!CopyPlan.isCopy(AppStorage.root(c), f.getPath())) return false;
-        deleteTree(f);
-        return !f.exists();
     }
 
     private static void deleteTree(File f) {

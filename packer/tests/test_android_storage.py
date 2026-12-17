@@ -43,5 +43,20 @@ class StorageScanJvm(unittest.TestCase):
             self.assertEqual(r.stdout.strip(), 'ok')
 
 
+@unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+class GameFilesJvm(unittest.TestCase):
+    """Remove game's check boxes (GameFiles.java with app/src/jvmtest's GameFilesJvmTest)"""
+    def test_jvm(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            r = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', str(d / 'classes'), str(SRC / 'GameFiles.java'), str(SRC / 'StorageScan.java'),
+                                str(SRC / 'CopyPlan.java'), str(REPO / 'app/src/jvmtest/java/dev/peanuts/app/GameFilesJvmTest.java')], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            (d / 'run').mkdir()
+            r = subprocess.run(['java', '-cp', str(d / 'classes'), 'dev.peanuts.app.GameFilesJvmTest', str(d / 'run')], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -940,8 +940,8 @@ public final class MainActivity extends Activity {
     /**
      * A game's page, its Saves tab (save backups in &lt;Switch2&gt;/save-backups/&lt;id&gt;/, verified; a restore backs up the current save first: SaveUi, SaveStore) or its
      * Storage tab: Prepare again from a dump, the pack as one .zip out and in (PackUi, PackZip: an import goes into the app's packs/&lt;id&gt; and is checked before
-     * it replaces anything), its folders, the home screen shortcut, its log, its facts (title ID, folders) under a closed Details, and Remove from list apart at the
-     * bottom (asked first; it deletes nothing on the storage). An action that works on Home's card (Prepare, Remove) goes back to Home first
+     * it replaces anything), its folders, the home screen shortcut, its log, its facts (title ID, folders) under a closed Details, and Remove game apart at the
+     * bottom (its sheet lists the game's files and app data, nothing ticked at first: GameFiles). An action that works on Home's card (Prepare, Remove) goes back to Home first
      */
     void gameTab(LinearLayout content, Game g, boolean savesTab) {
         String noProfile = Profile.missing(g.titleId, g.name);
@@ -1007,7 +1007,7 @@ public final class MainActivity extends Activity {
         info.text.setTextSize(12);
         Ui.add(content, info, 8);
         Ui.add(content, Ui.divider(this), 12, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        Ui.add(content, Ui.button(this, "Remove from list", Ui.Kind.DANGER, v -> { page(false); confirmRemove(g); }), 12, Ui.wrap());
+        Ui.add(content, Ui.button(this, "Remove game", Ui.Kind.DANGER, v -> { page(false); confirmRemove(g); }), 12, Ui.wrap());
     }
 
     private void openAccessSettings() {
@@ -1350,7 +1350,7 @@ public final class MainActivity extends Activity {
                 .append(". Add it on its own to pick its pack folder.");
         if (!failed.isEmpty()) m.append(m.length() > 0 ? "\n\n" : "").append("Not added: ").append(TextUtils.join(" ", failed));
         if (!twice.isEmpty()) m.append(m.length() > 0 ? "\n\n" : "").append("Another dump of the same game was on the list already, so both cards are kept: ")
-                .append(TextUtils.join(", ", twice)).append(". the game page › Remove from list takes one away (nothing is deleted).");
+                .append(TextUtils.join(", ", twice)).append(". the game page › Remove game takes one away (with nothing ticked, nothing is deleted).");
         android.util.Log.i("nxnative", "Add game: " + m.toString().replace("\n\n", " | "));
         new dev.peanuts.ui.Sheet(this).setTitle(ok.isEmpty() && prepare.isEmpty() ? "No game added" : "Games added").setMessage(m).setPositiveButton("OK", null).show();
     }
@@ -1438,33 +1438,135 @@ public final class MainActivity extends Activity {
         return null;
     }
 
-    /** Remove from the list (the Manage sheet): says exactly what goes (the list entry) and what stays (the folders and the saves) */
+    /**
+     * Remove game (the game page's Storage tab): the list entry, and the game's files the player ticks, each listed with its size (GameFiles, issue #2924).
+     * Without them a game whose .nup is in a library or build folder comes back on the next scan; saves and settings always stay.
+     */
     private void confirmRemove(Game g) {
-        File save = Folders.save(this, g);
-        if (CopyPlan.isCopy(AppStorage.root(this), g.gameDir)) { confirmRemoveCopy(g, save); return; }
-        Ui.confirmDanger(this, "Remove " + g.name + "?",
-                "Only the list entry goes. Your dump, its pack and your saves" + (save != null ? " (" + save.getPath() + ")" : "") + " stay on the phone; Add game brings it back.",
-                "Remove", () -> {
-                    List<Game> list = Game.load(this);
-                    list.removeIf(x -> x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir));
-                    Game.save(this, list);
-                    PickedNup.forget(this, new File(g.gameDir));   // a .nup used where it is: its read permission goes back (another entry of it keeps it)
-                    refresh();
-                });
+        List<Game> games = Game.load(this);
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {   // the sizes walk the game's folders: off the main thread
+            StorageScan.Roots r = StorageUi.roots(app, games);
+            GameFiles.Folders fs = gameFolders(app);
+            List<StorageScan.Listed> listed = StorageUi.listed(games);
+            GameFiles.Plan plan = GameFiles.plan(r, fs, new StorageScan.Listed(g.titleId, g.gameDir, g.packDir), listed);
+            runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) confirmRemove(g, r, fs, plan); });
+        }, "nx-remove-plan").start();
     }
 
-    /** A game copied into the app: Remove can take the copy too (it is the app's own, and only Remove can free its space short of uninstalling) */
-    private void confirmRemoveCopy(Game g, File save) {
-        Runnable drop = () -> { List<Game> list = Game.load(this); list.removeIf(x -> x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir)); Game.save(this, list); refresh(); };
-        new dev.peanuts.ui.Sheet(this).setTitle("Remove " + g.name + "?")
-                .setMessage("This game is a copy in the app's storage (" + g.gameDir + "). Remove the list entry only, or delete the copy as well (it cannot be undone; "
-                        + "your original dump, the pack and your saves" + (save != null ? " (" + save.getPath() + ")" : "") + " stay).")
-                .setPositiveButton("Remove only", (d, w) -> drop.run())
-                .setNeutralButton("Delete the copy", (d, w) -> Ui.confirmDanger(this, "Delete the copy?", "Deleted: " + g.gameDir + ". This cannot be undone.", "Delete", () -> {
-                    List<Game> list = Game.load(this); list.removeIf(x -> x.gameDir.equals(g.gameDir)); Game.save(this, list); refresh();   // every entry of the file goes with it (the other games of a collection's .nup too)
-                    if (!GameCopy.deleteCopy(this, new File(g.gameDir))) error("Not all of " + g.gameDir + " could be deleted.");
-                }))
-                .setNegativeButton("Cancel", null).show();
+    private static GameFiles.Folders gameFolders(android.content.Context c) {
+        List<File> builds = new ArrayList<>();
+        for (String d : dev.peanuts.PeanutsPrefs.buildDirs(c)) builds.add(new File(d));
+        return new GameFiles.Folders(builds, dev.peanuts.PeanutsPrefs.roots(c));
+    }
+
+    /**
+     * The sheet: what stays (saves, settings), a line that says what Remove does with what is ticked now, and two groups of check boxes, off at first: the
+     * game's files (its build folder's insides, or its .nup and pack) and the app's data about it. A group's box ticks all of its items, and shows ticked when
+     * they all are. Nothing ticked: Remove from list, the entry only; else Remove and delete &lt;size&gt;
+     */
+    private void confirmRemove(Game g, StorageScan.Roots r, GameFiles.Folders fs, GameFiles.Plan plan) {
+        for (String s : plan.skipped) android.util.Log.i("peanuts", "[remove] not offered: " + s);
+        File save = Folders.save(this, g);
+        dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(this);
+        box.text("Your saves and the game's settings stay" + (save != null ? " (" + save.getPath() + ")" : "") + ".");
+        TextView says = box.text("");
+        List<android.widget.CheckBox> boxes = new ArrayList<>();
+        List<GameFiles.Item> order = new ArrayList<>();
+        Runnable[] sum = {null};
+        for (boolean gameFiles : new boolean[] {true, false}) {
+            List<GameFiles.Item> items = new ArrayList<>();
+            for (GameFiles.Item it : plan.group(gameFiles)) if (it.bytes > 0 || it.file.isFile()) items.add(it);   // an empty folder (no DLC links) is no choice
+            if (items.isEmpty()) continue;
+            android.widget.CheckBox all = new android.widget.CheckBox(this);
+            all.setText((gameFiles ? "Game files" : "App data") + " \u00b7 " + StorageScan.bytes(GameFiles.Plan.total(items)));
+            box.group(all);
+            if (gameFiles && plan.folder != null) indent(box.note(plan.folder.getPath()), 32);
+            List<android.widget.CheckBox> mine = new ArrayList<>();
+            boolean[] quiet = {false};   // a group's box set by its items: not passed back down
+            for (GameFiles.Item it : items) {
+                android.widget.CheckBox cb = new android.widget.CheckBox(this);
+                cb.setText(GameFiles.name(it) + " \u00b7 " + StorageScan.bytes(it.bytes));
+                indent(cb, 32);
+                box.add(cb, dev.peanuts.ui.Sheet.LABEL);
+                cb.setOnCheckedChangeListener((b, on) -> {
+                    boolean every = true;
+                    for (android.widget.CheckBox x : mine) every &= x.isChecked();
+                    quiet[0] = true; all.setChecked(every); quiet[0] = false;
+                    sum[0].run();
+                });
+                mine.add(cb); boxes.add(cb); order.add(it);
+            }
+            all.setOnCheckedChangeListener((b, on) -> { if (!quiet[0]) for (android.widget.CheckBox x : mine) x.setChecked(on); });
+        }
+        AlertDialog d = Ui.sheet(this, "Remove " + g.name + "?", box)
+                .setPositiveButton("Remove from list", (x, w) -> {
+                    List<GameFiles.Item> ticked = new ArrayList<>();
+                    for (int k = 0; k < boxes.size(); k++) if (boxes.get(k).isChecked()) ticked.add(order.get(k));
+                    if (ticked.isEmpty()) dropEntry(g); else deleteGame(g, r, fs, plan, ticked);
+                })
+                .setNegativeButton("Cancel", null).create();
+        sum[0] = () -> {
+            List<GameFiles.Item> ticked = new ArrayList<>();
+            for (int k = 0; k < boxes.size(); k++) if (boxes.get(k).isChecked()) ticked.add(order.get(k));
+            String size = StorageScan.bytes(GameFiles.Plan.total(ticked));
+            boolean gameFile = false, pack = false;
+            for (GameFiles.Item it : ticked) { gameFile |= GameFiles.isGameFile(it); pack |= GameFiles.isPack(it); }
+            if (ticked.isEmpty()) says.setText("Only the list entry goes. Its files stay, and while they're in one of your folders the next scan adds it back.");
+            else if (gameFile) says.setText("Deletes " + size + ". This can't be undone: the game needs a new build to play again.");
+            else says.setText("Deletes " + size + ". This can't be undone. The game's file stays, so the next scan adds the game back" + (pack ? " as Build needed." : "."));
+            Button b = d.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (b != null) b.setText(ticked.isEmpty() ? "Remove from list" : "Remove and delete " + size);
+        };
+        d.setOnShowListener(x -> {
+            Button b = d.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (b != null) b.setTextColor(Ui.col(this, R.color.pn_danger));
+            Button n = d.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (n != null) n.requestFocus();
+            sum[0].run();
+        });
+        sum[0].run();
+        d.show();
+    }
+
+    /** v moved in by dp under its group's box */
+    private <V extends View> V indent(V v, int dp) {
+        LinearLayout.LayoutParams lp = v.getLayoutParams() instanceof LinearLayout.LayoutParams ? (LinearLayout.LayoutParams) v.getLayoutParams()
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(this, dp);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    /** The list entry alone */
+    private void dropEntry(Game g) {
+        List<Game> list = Game.load(this);
+        list.removeIf(x -> x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir));
+        Game.save(this, list);
+        PickedNup.forget(this, new File(g.gameDir));   // a .nup used where it is: its read permission goes back (another entry of it keeps it)
+        refresh();
+    }
+
+    /** The list entry and the game's files (GameFiles), refused while the game runs, builds or waits to; then the folders are scanned again */
+    private void deleteGame(Game g, StorageScan.Roots r, GameFiles.Folders fs, GameFiles.Plan plan, List<GameFiles.Item> ticked) {
+        String why = StorageUi.busy(this, Game.load(this));
+        dev.peanuts.build.BuildQueue q = dev.peanuts.build.BuildPipeline.queueNow();
+        if (why == null && q != null && q.of(g.titleId) != null) why = g.name + " is in the build queue: remove it from the queue first.";
+        if (why != null) { error(why); return; }
+        dropEntry(g);
+        AlertDialog wait = new dev.peanuts.ui.Sheet(this).setMessage("Deleting " + g.name + "…").setCancelable(false).show();
+        new Thread(() -> {
+            StorageScan.Result res = GameFiles.delete(r, fs, plan, ticked);
+            runOnUiThread(() -> {
+                wait.dismiss();
+                if (isFinishing() || isDestroyed()) return;
+                refresh();
+                dev.peanuts.ui.CtlPort.rescan(this);   // the scan's last look still has the game: it goes from Home once the folders are read again
+                String done = g.name + " deleted. " + StorageScan.bytes(res.freed) + " freed.";
+                if (res.problems.isEmpty()) new dev.peanuts.ui.Sheet(this).setMessage(done).setPositiveButton("OK", null).show();
+                else Ui.explain(this, "Not everything was deleted", done, String.join("\n", res.problems)).setPositiveButton("OK", null).show();
+            });
+        }, "nx-remove-files").start();
     }
 
     void launch(Game card) {

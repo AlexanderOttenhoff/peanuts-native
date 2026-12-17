@@ -321,9 +321,28 @@ version each one builds. Settings › About › **Games** lists the games of the
   saves and its cover. Keep the original if you will add a later game update: an update can only be applied to the original.
 - Settings › Library › **Storage** finds leftovers and old files the app no longer needs and removes the ones you tick. Saves
   are never listed.
+- A game you no longer play: delete it, see the next question.
 - A game imported with an update by version 0.1.6 or older: **Import again** makes its `.nup` smaller, see
   [Why is a `.nup` smaller since 0.1.7?](#why-is-a-nup-smaller-since-017)
 - **Load NSP / XCI directly** makes no `.nup` copy at all: see the next question.
+
+### How do I delete a game?
+
+Hold the game's cover, then **Storage** › **Remove game**. Tick what to delete, then tap **Remove and delete**.
+
+- The sheet lists the game's files in two groups, each file with its size, and nothing is ticked at first:
+  - **Game files**: the game's `.nup`, its build (the `pack` folder, with its shaders) and its work folder. For a game in a
+    build folder, that is everything in the game's folder there, and the folder goes too once it is empty.
+  - **App data**: its temporary files, logs, build caches and DLC links in the app's storage.
+- Tick a group to tick all of its files, or tick single files. The line above the groups says what **Remove** does with what
+  is ticked, and the button says how much it deletes.
+- With nothing ticked, the button reads **Remove from list**: only the list entry goes. While the game's files are in one of
+  your folders, the next scan adds it back.
+- Your saves and the game's settings always stay: build the game again later and it carries on from your save.
+- Your original NSP, XCI or dump folder is never offered here: Settings › Library › **Free up space** deletes it. While it is
+  in one of your folders, the game comes back as **Build needed**.
+- A `.nup` that other games on your list use too (a collection such as Kingdom Hearts HD 1.5+2.5 ReMIX, one card for each of
+  its games) is offered only on the last of them.
 
 ### Can I play my NSP or XCI files without a `.nup` copy?
 
