@@ -15,6 +15,9 @@ ipa	FinalFantasyPixelRemaster.ipa
 app_category	public.app-category.games
 
 # ---- Versions ----
+# v196608 (2025-03-11, per blawar/titledb) and v262144 (2025-10-08) both report display version 1.2.0 (control.nacp, scripts/nup_meta.py --show): Nintendo's
+# October patch did not change this title's code at all, main/subsdk0/sdk build IDs are byte-identical between the two; tested and played on v196608
+build	v196608	1.2.0	main=6b0bd4f481c4114952b2702defc18bcd	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
 build	v262144	1.2.0	main=6b0bd4f481c4114952b2702defc18bcd	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
 package	v262144
 shader_versions	v262144
