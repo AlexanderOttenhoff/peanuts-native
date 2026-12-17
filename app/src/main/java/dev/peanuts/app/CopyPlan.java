@@ -15,7 +15,7 @@ final class CopyPlan {
     /** The folder copies go to: &lt;app storage&gt;/games */
     static File games(File appRoot) { return new File(appRoot, "games"); }
 
-    /** Whether path lies inside app storage's games folder (a copy: no All files access needed to read it, and Remove can delete it) */
+    /** Whether path lies inside app storage's games folder (a copy: no All files access needed to read it, and Remove game can delete it, GameFiles) */
     static boolean isCopy(File appRoot, String path) {
         if (path == null) return false;
         String g = games(appRoot).getAbsolutePath() + File.separator, p = new File(path).getAbsolutePath();

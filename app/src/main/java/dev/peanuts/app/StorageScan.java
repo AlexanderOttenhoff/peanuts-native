@@ -110,8 +110,20 @@ final class StorageScan {
             } catch (IOException ignored) { /* a root that cannot be resolved holds nothing */ }
         }
         if (!in) return "outside the app's folders: " + f;
+        return refuseSave(r, f, c);
+    }
+
+    /** null when f (canonical path c) is no save, holds none and is no save's working sibling, else why not */
+    static String refuseSave(Roots r, File f, String c) { return refuseSave(r, f, c, false); }
+
+    /**
+     * As refuseSave(r, f, c); existing: only the save folders that are there count. GameFiles asks it so for the game's own folders outside the app's roots,
+     * where an old default that was never used (Prefs.oldSaveDefault: saves-test/&lt;title ID&gt; beside the game) would otherwise keep a whole build folder
+     */
+    static String refuseSave(Roots r, File f, String c, boolean existing) {
         String name = new File(c).getName(), parent = new File(c).getParent();
         for (File s : r.saves) {
+            if (existing && !s.exists()) continue;
             String sc;
             try { sc = canon(s); } catch (IOException e) { return "a save folder cannot be resolved: " + s; }
             if (c.equals(sc) || inside(c, sc)) return "a save: " + f;
@@ -138,7 +150,7 @@ final class StorageScan {
         return n[0];
     }
 
-    private static void deleteTree(Path p) throws IOException {
+    static void deleteTree(Path p) throws IOException {
         if (Files.isSymbolicLink(p) || !Files.isDirectory(p)) { Files.deleteIfExists(p); return; }
         Files.walkFileTree(p, new SimpleFileVisitor<Path>() {   // walkFileTree does not follow links: a link inside is visited as a file and removed itself
             @Override public FileVisitResult visitFile(Path x, BasicFileAttributes a) throws IOException { Files.deleteIfExists(x); return FileVisitResult.CONTINUE; }
@@ -336,6 +348,19 @@ final class StorageScan {
             for (File f : list(new File(r.ext, "logs"))) if (f.getName().startsWith(g.titleId + "-")) add(r, out, Kind.GAME_DATA, f, r.ext);
         }
         if (r.files != null) add(r, out, Kind.GAME_DATA, new File(r.files, "aoc/" + g.titleId), r.files);
+        return out;
+    }
+
+    /**
+     * What an uninstall of a game takes in the app's folders besides gameData's (GameFiles): its build caches (no_backup/reuse/&lt;title ID&gt;, removed under their
+     * lock) and the packs of its builds with mods (packs/&lt;title ID&gt;-mod-&lt;hash&gt;, ModStore.variantId)
+     */
+    static List<Item> gameExtras(Roots r, String titleId) {
+        List<Item> out = new ArrayList<>();
+        if (titleId == null || !titleId.matches(TITLE)) return out;
+        if (r.noBackup != null) add(r, out, Kind.BUILD_CACHES, new File(new File(r.noBackup, "reuse"), titleId.toUpperCase(Locale.ROOT)), r.noBackup);
+        for (File f : list(r.ext == null ? null : new File(r.ext, "packs")))
+            if (f.isDirectory() && f.getName().toUpperCase(Locale.ROOT).startsWith(titleId.toUpperCase(Locale.ROOT) + "-MOD-")) add(r, out, Kind.GAME_DATA, f, r.ext);
         return out;
     }
 

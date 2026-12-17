@@ -2474,7 +2474,7 @@ public final class Library {
         }
         else if (st == BUILD) { k.tap = r.title != null ? () -> sheet(r.title) : () -> toPage(r, null); k.hold = k.tap; }
         else if (feedFresh) { k.tap = () -> askPnkInstall(r, pnkUpdate); k.hold = manageOrSheet; }
-        else { k.tap = manageOrSheet; k.hold = manageOrSheet; }   // listed: Banana's Manage (the sentence, Remove from list); scanned: the sheet (Profile.missing's sentence)
+        else { k.tap = manageOrSheet; k.hold = manageOrSheet; }   // listed: Banana's Manage (the sentence, Remove game); scanned: the sheet (Profile.missing's sentence)
         k.frame = cover;
         return k;
     }

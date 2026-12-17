@@ -74,6 +74,7 @@ When something goes wrong, start at [Troubleshooting](../troubleshooting/README.
 - [What does "File gone" mean?](library.md#what-does-file-gone-mean)
 - [Which games are supported?](library.md#which-games-are-supported)
 - [How do I free up storage?](library.md#how-do-i-free-up-storage)
+- [How do I delete a game?](library.md#how-do-i-delete-a-game)
 - [Can I play my NSP or XCI files without a `.nup` copy?](library.md#can-i-play-my-nsp-or-xci-files-without-a-nup-copy)
 - [Why is a `.nup` smaller since 0.1.7?](library.md#why-is-a-nup-smaller-since-017)
 
