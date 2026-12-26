@@ -1,6 +1,7 @@
 // Crash state: prints the faulting address, pc, lr (converted to module-relative offsets) and the registers; dispatches page fault hooks.
 // Only signal handling itself lives here: diagnostic features (probes / UI messages / sampling) are in diag.c, and this file does not depend on them (the graphics unit tests link only this file).
 #include "dm.h"
+#include "crash_insn.h"
 #include <signal.h>
 #include <dlfcn.h>
 #include <unistd.h>
@@ -254,6 +255,10 @@ static void on_crash(int sig, siginfo_t *si, void *uc_) {
     fprintf(stderr, "[dm] CRASH sig=%d", sig);
     off("addr", (uint64_t)si->si_addr); off("pc", PLAT_UC_PC(uc)); off("lr", PLAT_UC_LR(uc));
     fprintf(stderr, " sp=%#llx\n", (unsigned long long)PLAT_UC_SP(uc));
+    if (sig == SIGILL || sig == SIGTRAP) {   // the word at pc: a trap in the game's own code is not an instruction this CPU lacks
+        uint64_t pc = PLAT_UC_PC(uc); uint32_t w, before;
+        if (!plat_mem_read(pc, &w, sizeof w)) crash_insn_print(stderr, w, plat_mem_read(pc - 4, &before, sizeof before) ? 0 : before, pc == PLAT_UC_LR(uc));
+    }
     for (int i = 0; i < 29; i++) fprintf(stderr, "x%d=%#llx%s", i, (unsigned long long)PLAT_UC_X(uc, i), i % 6 == 5 ? "\n" : " ");
     fprintf(stderr, "\n");
     crash_fault_where(sig, si, (sig == SIGSEGV || sig == SIGBUS) ? (int)((PLAT_UC_ESR(uc) >> 6) & 1) : 0);
