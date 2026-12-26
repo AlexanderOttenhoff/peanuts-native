@@ -782,3 +782,11 @@
 - **Fix:** `FrontendLaunch.ready` now accepts a pack when `Pack.playableLibrary(packDir, id)` is non-null (short-circuiting after `Pack.libraryProblem`, keeping modded variant packs strict as in `#514` and `guestVulkan` packs strict via `Pack.playableLibrary`), so frontends start the game directly with the `"frontend"` extra as Play on Home does.
 - **Check:** `packer/tests/test_android_frontend.py` (`FrontendPlayableShaders`), `tests/test_frontend_folder.py`, `tests/test_mod_play_gate.py`, `tests/test_swap_screens.py`, `packer/tests/test_android_adbcontrol.py`. Not run on a device.
 - **Found on:** Bayonetta 3 (`01004A4010FEA000`) launched from Cocoon 3.13 on Peanuts Native 0.2.0 with a pack built on 0.1.11 (GitHub issue #2695). Applies to every game launched from a frontend or home-screen shortcut.
+
+### A game only a .pnk kit adds could not be built again after an app update (Android)
+
+- **Symptom:** (Android) building an already built game again stops within seconds at "Converting the game's code" with "This app version is missing a file it needs for this game. Install the app again, then tap Retry." The build log ends with `No generic host profile at assets/profiles/<title ID>.profile.bin`. Retry and installing the app again do not help.
+- **Cause:** the app update changed the host profile's form (`profile_rt.h`, its schema). A game the APK has no profile of plays with the pack's own `profile.bin`, which the pack step writes from the kit's `game.tsv` (`--own-profile`). `PackService` started without a profile only when the pack had none. With one in the old form it asked `GenericProfile.envLines`, which cannot use it either and looks for the APK's, so the build ended before the step that would have made the new one.
+- **Fix:** `PackService` takes a profile in another form as none (`GenericProfile.usable`), so the build goes on and writes the new one.
+- **Check:** `tests/test_generic_profile_install.py`, `tests/test_pnk_importer.py`. On an AYN Thor both games below failed this way and built with the fix.
+- **Found on:** XCOM 2 (`0100D0B00FB74001`) and War of the Chosen (`0100D0B00FB74002`), from local kits. Applies to every game that only a .pnk kit adds.
