@@ -1686,6 +1686,14 @@ Digimon Story Cyber Sleuth: Complete Edition (Media.Vision's MVGL engine, SDK 6.
 - **Fix:** 0x97 → `VK_FORMAT_A1R5G5B5_UNORM_PACK16` (a core format; the texel size table already has 2 bytes for 0x95-0x98). BGR5 (0x96) and A1BGR5 (0x98) stay unmapped until a game uses them.
 - **Found on:** [NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS](../../games/01005A20190A6000/README.md) (1.70): one 512x512 BGR5A1 texture, the diffuse of Sage of the Six Paths Naruto's costume, read by fragment `c33de2d38178c8b4` (`nuccMaterial_nx.nsh`), whose alpha test (`diffuse.a * colour.a <= threshold` → discard) removed the body in fights; at the character select the costume was flat black.
 
+### An RGB5A1 texture reads as unbound on a driver without VK_KHR_maintenance5 (Android)
+
+- **Symptom:** `[RED] vk: NVN format 0x3b has no Vulkan format on this device (VkFormat 1000470000)` (0x3a the same), then `it reads as unbound`: icons, sprites and panels are missing, on one driver and not on another.
+- **Cause:** RGB5A1 is `VK_FORMAT_A1B5G5R5_UNORM_PACK16`, which came with `VK_KHR_maintenance5`. A driver without the format gave the texture no image.
+- **Fix:** where the device reports no use of the format, the image is `VK_FORMAT_A1R5G5B5_UNORM_PACK16` (core) and keeps the game's bits; only red and blue are the other way round, so sampled views and clears exchange them (`vka_fmt.rb`, `vka_rbswap.h`). Uploads, buffer copies and copies between RGB5A1 textures stay raw. A device with the format is as before. **Open:** what cannot exchange channels is refused with a `[RED]` line: RGB5A1 as a colour target, shader image or texel buffer, and a copy between it and another format.
+- **Check:** `t_android_rbswap` (every texel through every swizzle, and masked clears).
+- **Found on:** Dome Keeper (`0100316025376000`), AYN Odin 2, Qualcomm 512.676: its loadout screen had no button icon, keeper or option cards; with the fix the picture matches Turnip T30's.
+
 ### Most textures are missing or black on a GPU without BC formats (Android)
 
 - **Symptom:** the game runs, with black or missing pictures and models, on a phone the readiness check calls ready. The log has `[RED] vk: NVN format 0x42 has no Vulkan format on this device (VkFormat 133)`, and the same for 0x44, 0x46, 0x48, 0x49, 0x4b and 0x4d (VkFormat 133 to 145), then `it reads as unbound` for each texture.
