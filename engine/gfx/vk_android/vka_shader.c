@@ -1146,11 +1146,13 @@ int vka_shader_variant_key(uint64_t key) {
     pthread_mutex_lock(&g_mu); int ok = lib_load(); pthread_mutex_unlock(&g_mu);
     return ok && !vka_shlib_find(&g_lib, key) && vka_shlib_find(&g_lib, key ^ VKA_INST_KEY_XOR);
 }
+// A key the library lacks is not logged here: a list may name shaders that no draw of this game version uses (a profile's seed list holds those of every version it was
+// recorded on), and a draw that misses one says so itself (vka_prog_shaders). A shader that is there but refused is logged (vka_shader_make)
 vka_shader *vka_shader_by_key(uint64_t key) {
     pthread_mutex_lock(&g_mu); int ok = lib_load(); pthread_mutex_unlock(&g_mu);
     if (ok && V.memu && !vka_shlib_find(&g_lib, key)) { vka_shader *d = vka_memu_by_key(key); if (d) return d; }   // a task / mesh shader's compute or vertex form (the prewarm list's)
-    const vka_shlib *L = &g_lib; if (ok) lib_find(key, &L);   // or a mod's library (lib_find)
-    return ok ? vka_shader_make(L, key) : NULL;   // L
+    const vka_shlib *L;
+    return ok && lib_find(key, &L) ? vka_shader_make(L, key) : NULL;   // L: the game's library or a mod's
 }
 // the keys of the library's entries of one stage (DMSH_VK_STAGE_*), at most max of them in out, in key order: how many the library has (more than max: only
 // max written), -1 = no library. For the compute warm-up (vka_pso.c cw_main)
