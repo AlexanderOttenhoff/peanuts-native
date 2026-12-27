@@ -1436,13 +1436,14 @@ public final class PackService extends Service {
         // -PnxGenericHost=true ships one libnxhost.so for every title, not libnxhost_<title ID>.so; the worker process
         // (DM_UE_HOST) goes through the same host_preload() that loads the profile, so it needs DM_PROFILE_PATH/DM_PROFILE_SEED too, inherited from this process' env
         PackEngine.setenv("DM_UE_HOST_LIB", BuildConfig.NX_GENERIC_HOST ? "libnxhost.so" : "libnxhost_" + j.titleId() + ".so");
-        // Clear prior queued job's profile vars before populating (a brand-new .pnk-only game before --own-profile has none yet).
+        // Clear prior queued job's profile vars before populating (a brand-new .pnk-only game before --own-profile has none yet, nor has one whose
+        // pack was built by an app version with another profile form: envLines cannot use that profile, and --own-profile writes a new one)
         for (String key : new String[] {"DM_PROFILE_PATH", "DM_PROFILE_SEED", "DM_PROFILE_PAIRS", "DM_PROFILE_PROGRAMS", "DM_PROFILE_MANIFEST"}) {
             PackEngine.setenv(key, "");
         }
         boolean hasPnkOnlyProfile = false;
         if (dev.peanuts.build.PnkStore.installedMeta(this, j.titleId()) != null
-                && !new File(pack, "profile.bin").isFile()) {
+                && !dev.peanuts.build.GenericProfile.usable(this, j.titleId(), pack)) {
             try (java.io.InputStream assetIn = getAssets().open("profiles/" + j.titleId() + ".profile.bin")) {
                 hasPnkOnlyProfile = false;
             } catch (java.io.FileNotFoundException missingAsset) {

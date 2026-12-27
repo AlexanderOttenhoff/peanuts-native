@@ -1448,6 +1448,8 @@ class PnkImporterTests(unittest.TestCase):
         self.assertIn("own_profile = a.own_profile or ", pack)
         service = (ROOT / "app/src/ondevice/java/dev/peanuts/app/PackService.java").read_text(encoding="utf-8")
         self.assertRegex(service, r'PnkStore\.installedMeta\(this, j\.titleId\(\)\) != null\) \{\s*argv = java\.util\.Arrays\.copyOf\(argv, argv\.length \+ 1\);\s*argv\[argv\.length - 1\] = "--own-profile";')
+        # a pack another app version built has a profile.bin of its form: as none, so the build goes on and --own-profile writes the new one
+        self.assertIn("&& !dev.peanuts.build.GenericProfile.usable(this, j.titleId(), pack)) {", service)
 
 
     def test_store_matches_the_launcher(self):
