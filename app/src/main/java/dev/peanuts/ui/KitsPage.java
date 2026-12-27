@@ -303,7 +303,7 @@ public final class KitsPage extends Activity {
                 checking = false;
                 offline = !ok;
                 if (!ok && reason != null) android.util.Log.w("peanuts", "kits: not checked: " + reason);
-                if (ok && !companions) KitsUi.kitChanged();
+                if (ok && !companions) KitsUi.feedChanged();
                 work();
                 load();
             });
