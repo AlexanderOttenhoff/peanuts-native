@@ -40,7 +40,7 @@ To act on it, pick another GPU driver for this game (hold its cover › **Graphi
 
 ## "Preparing shaders" before the game shows
 
-This is not an error. Before some games start, the app prepares their shaders for the GPU driver, with the game's cover, a count and the line "This happens once for each graphics driver. After that the game starts right away." A large game can take minutes. After a change of GPU driver it happens once more, for that driver.
+This is not an error. Before some games start, the app prepares their shaders for the GPU driver, with the game's cover, a count and the line "The first time with a graphics driver takes the longest. After that, this step is short." The first time, a large game can take minutes. Later starts can show it again for a moment, while the app makes the shaders the game used before ready ([Learn shaders while playing](../Settings-Performance.md#learn-shaders-while-playing)). After a change of GPU driver it takes long once more, for that driver.
 
 - **Play anyway** starts the game now and prepares the rest at the next start. Parts of the picture can be missing for a while ([the picture](graphics.md#preparing-graphics-over-the-picture)).
 - **Close** leaves the game. What was prepared up to the last half minute is kept.
