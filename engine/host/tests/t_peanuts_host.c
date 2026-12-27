@@ -65,6 +65,12 @@ int dm_shared_font_contains(uintptr_t addr, size_t len) {
     uintptr_t b = (uintptr_t)g_font_lo, last = addr + (len - 1);
     return addr >= b && last - b < g_font_len;
 }
+static uint8_t *g_mstack_lo; static size_t g_mstack_len;
+int dm_guest_main_stack_contains(uintptr_t addr, size_t len) {
+    if (!g_mstack_lo || !len || addr + (len - 1) < addr) return 0;
+    uintptr_t b = (uintptr_t)g_mstack_lo, last = addr + (len - 1);
+    return addr >= b && last - b < g_mstack_len;
+}
 static int g_ue_live; int dm_ue_heap_live(void) { return g_ue_live; }   // hle_uemalloc.c: the game's Unreal heap is on the host's malloc
 const char *dm_module_dir(void) { return g_pack; }
 const char *dm_main_dir(void) { return g_pack; }
@@ -238,6 +244,16 @@ int main(int argc, char **argv) {
         check(rt_mem_write(NULL, sf, &w, 4) == 0 && fake_font[0] == 0x42, "shared font memory: write refused");
         check(rt_mem_pointer(NULL, sf, 4) == NULL, "shared font memory: no direct pointer");
         g_font_lo = NULL; g_font_len = 0;
+        // main guest thread's host stack (hle_svc.c): read-only access for companions, no writes and no direct pointers
+        static uint8_t fake_stack[64] = {0x11, 0x22, 0x33, 0x44};
+        g_mstack_lo = fake_stack; g_mstack_len = 32;
+        uint64_t ms = (uint64_t)(uintptr_t)fake_stack;
+        v = 0; w = 0x55555555;
+        check(rt_mem_read(NULL, ms, &v, 4) == 1 && v == 0x44332211, "main thread host stack: read allowed");
+        check(rt_mem_read(NULL, ms + 30, &v, 4) == 0, "main thread host stack: span past end refused");
+        check(rt_mem_write(NULL, ms, &w, 4) == 0 && fake_stack[0] == 0x11, "main thread host stack: write refused");
+        check(rt_mem_pointer(NULL, ms, 4) == NULL, "main thread host stack: no direct pointer");
+        g_mstack_lo = NULL; g_mstack_len = 0;
         munmap(gb, bl); g_gb = NULL;
     }
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", root); if (system(cmd)) {}
