@@ -42,6 +42,14 @@ The replay on Metal (`engine/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layer
 - **Fix:** check the first texture before logging its dimensions (`nvn_present.c`) and log serial 0 for a null clear texture (`nvn_mtl.m`).
 - **Found on:** clang static analysis ([issue #424](https://github.com/seedds/nxnative/issues/424)); synthetic null-texture tests, with no gameplay failure reported.
 
+### Without a Vulkan device the game crashes at its first present, or runs black (Android)
+
+- **Symptom:** after **Try anyway** on **Not ready for this game**, the log has `[RED] vk: Vulkan instance 1.1: the replay needs 1.3` and the game stops at its first present with `CRASH sig=11 addr=0 pc=0` and `lr` in `libnxhost.so`; or it has `[RED] vk: device Adreno (TM) 640 is Vulkan 1.1: the replay needs 1.3` and the game plays its sound on a black screen, though the notice said that it "may stop or draw wrongly".
+- **Cause:** `init_once` (`vka_dev.c`) makes no device without a Vulkan 1.3 loader and driver, one graphics and compute queue, timeline semaphores and dynamic rendering, and the game runs on without the replay. The present still looks for the window texture's image by storage, which asks for its format. `feats` called `vkGetPhysicalDeviceFormatProperties`, which is loaded with the instance: with an older loader there is none, and the pointer is null. The notice had certain words only for missing placed memory maps.
+- **Fix:** without a device (`V.dev`) `vka_fmt_of`, `feats` and `buf_feats` answer that there is no format and no feature, and keep nothing of that answer. `Readiness.noDevice` names those five facts, and an error from the driver, and the start-up notice then says that nothing is drawn, which driver ran, and whether another one can help (on Android 12 it keeps its Android 12 words). For every other missing item its words are as before, and so they are for a game that draws with its own Vulkan (`guest_vulkan`, `guest_spirv`), which makes its own device.
+- **Check:** `tests/test_no_vulkan_device.py` builds the three functions with a stand-in driver (dev: a null call), and runs the notice's own lines on the facts of a phone with one of them missing at a time. Not run on a phone.
+- **Found on:** a Maleoon 920 phone on Android 12 (#3203) and an Adreno 640 phone whose picked driver was Vulkan 1.1 (#486).
+
 ### Clearing a Vulkan texture registration
 
 - **Symptom:** Mario Kart 8 Deluxe crashes at the title screen after `texture ID 1031 registered with no texture`, with a read at address `0x4` in `treg`.

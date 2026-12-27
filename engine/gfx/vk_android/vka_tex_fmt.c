@@ -49,7 +49,10 @@ static fmt_ent fmt_ent_of(int f) {
 #undef SRGB
     return (fmt_ent){VK_FORMAT_UNDEFINED, 0, 0};
 }
+// Without a device (vka_init made none: no Vulkan 1.3) there are no features to ask for, and with an instance older than 1.3 not even the function that answers: the game
+// runs on without a picture, and its present asked for the window texture's format through a null pointer (#3203)
 VkFormatFeatureFlags feats(VkFormat f) {
+    if (!V.dev) return 0;   // (V.dev is there once init_once made the device, vka_ok() only when it is done)
     static struct { VkFormat f; VkFormatFeatureFlags ff; } cache[128]; static int n; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
     pthread_mutex_lock(&mu);
     for (int i = 0; i < n; i++) if (cache[i].f == f) { VkFormatFeatureFlags ff = cache[i].ff; pthread_mutex_unlock(&mu); return ff; }
@@ -61,6 +64,7 @@ VkFormatFeatureFlags feats(VkFormat f) {
 static int fmt_of_slow(int nf, vka_fmt *o);
 // By NVN format, answered once (the draws ask for every target and texture view: ~3% of the replay thread in format lookups and the feature cache's lock)
 int vka_fmt_of(int nf, vka_fmt *o) {
+    if (!V.dev) return 0;   // no device (feats above): no format, and neither remembered nor logged as one the device lacks
     static _Atomic uint8_t st[512]; static vka_fmt memo[512];   // st: 0 unknown, 1 has a format (memo), 2 none
     if (nf >= 0 && nf < 512) {
         int k = atomic_load_explicit(&st[nf], memory_order_acquire);

@@ -848,6 +848,7 @@ int vka_tex_id_texel(int id, VkFormat *vk) {
 // through its class twin, as a texture's view is). 0 when the ID is no buffer texture (a 1D or 2D texture there reads as unbound), the format has no texel buffer use, or it is not
 // whole texels of guest memory
 static VkFormatFeatureFlags buf_feats(VkFormat f) {   // texel buffer use of a format (cached)
+    if (!V.dev) return 0;   // no device (vka_tex_fmt.c feats)
     static struct { VkFormat f; VkFormatFeatureFlags ff; } cache[64]; static int n; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
     pthread_mutex_lock(&mu);
     for (int i = 0; i < n; i++) if (cache[i].f == f) { VkFormatFeatureFlags ff = cache[i].ff; pthread_mutex_unlock(&mu); return ff; }
