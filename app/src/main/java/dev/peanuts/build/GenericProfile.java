@@ -154,13 +154,17 @@ public final class GenericProfile {
         return java.util.Arrays.copyOf(b, n);
     }
 
-    /** A build in a bundled app: what an earlier remote app kept from a build kit (&lt;pack&gt;/kit/) is of the build it replaced */
+    /**
+     * A build in a bundled app: what an earlier remote app kept from a build kit (&lt;pack&gt;/kit/) is of the build it replaced. Not the lists of a build with a
+     * .pnk kit: this build just wrote them (keepLists), and the APK may have none of the game
+     */
     static void forget(File pack) {
         File d = pack == null ? null : new File(pack, Kits.PACK_KIT);
         File[] l = d == null ? null : d.listFiles();
         if (l == null) return;
-        for (File f : l) f.delete();
-        d.delete();
+        boolean pnk = !"none".equals(PnkStore.builtWith(pack));
+        for (File f : l) if (!pnk || !f.getName().equals(Kits.PAIRS) && !f.getName().equals(Kits.MANIFEST)) f.delete();
+        d.delete();   // (stays while it holds a list)
     }
 
     private static File asset(Context c, File dest, long installed, boolean required) throws IOException {

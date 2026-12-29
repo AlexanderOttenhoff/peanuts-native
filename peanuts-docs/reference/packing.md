@@ -823,3 +823,11 @@
 - **Fix:** `PackService` takes a profile in another form as none (`GenericProfile.usable`), so the build goes on and writes the new one.
 - **Check:** `tests/test_generic_profile_install.py`, `tests/test_pnk_importer.py`. On an AYN Thor both games below failed this way and built with the fix.
 - **Found on:** XCOM 2 (`0100D0B00FB74001`) and War of the Chosen (`0100D0B00FB74002`), from local kits. Applies to every game that only a .pnk kit adds.
+
+### A game built with a .pnk kit starts without its shader lists in an app built from source (Android)
+
+- **Symptom:** (Android) in an app with its kits bundled (`-PnxKits=bundled`, the default of a build from source), a game that only a `.pnk` kit adds starts with `DM_PROFILE_PAIRS=` empty or an empty list in the run log, and `<pack>/kit/` is not there after its build. So its shader parts are not compiled before the game starts. A game the app has tables of uses those, not the kit's.
+- **Cause:** the pack job ends by writing the kit's lists into `<pack>/kit/` (`GenericProfile.keepLists`). `BuildService` and `ModBuildService` then call `GenericProfile.forget` in a bundled app, which deletes that whole folder: it holds what an earlier app with downloaded kits left there.
+- **Fix:** `forget` keeps `pairs.bin` and `manifest.bin` when the pack records a `.pnk` kit (`PnkStore.builtWith`). The other files still go, and so does the folder of a build without such a kit. A game built before the fix needs a build to get its lists.
+- **Check:** `tests/test_generic_profile_install.py`. Not run on a device with the fix.
+- **Found on:** FINAL FANTASY II to VI (Pixel Remaster) with `.pnk` kits on a Retroid Pocket 6: no `<pack>/kit/` after their builds. That app had tables of the games too, so the empty list itself follows from the code and was not seen. Applies to every game built with a `.pnk` kit in such an app.

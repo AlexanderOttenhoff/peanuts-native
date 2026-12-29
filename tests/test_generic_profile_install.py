@@ -227,6 +227,21 @@ public class Check {
         c.profile = apkProfile;   // a game the APK has: its own files, as before, whatever kit is on the phone
         assert Arrays.equals(Files.readAllBytes(file(GenericProfile.envLines(c, "added").get(0))), apkProfile);
         BuildConfig.NX_KITS = "bundled";
+        // a build in a bundled app: a build with a .pnk kit keeps the lists it just wrote, and nothing else an earlier remote app left there; one without a kit keeps none
+        java.lang.reflect.Method forget = GenericProfile.class.getDeclaredMethod("forget", java.io.File.class);
+        forget.setAccessible(true);
+        Path game = Files.createDirectories(Path.of("placed")), made = Files.createDirectories(Path.of("made"));
+        Files.writeString(game.resolve("shader_pairs.tsv"), "00000000000000dd\\t00000000000000ee\\n");
+        dev.peanuts.build.PnkStore.recordBuilt(made.toFile(), "peanuts/title 1.0.0 abc");
+        GenericProfile.keepLists(made.toFile(), game.toFile());
+        for (String old : new String[] {"profile.bin", "seed.bin", "programs.bin", "kit.tsv"}) Files.write(made.resolve("kit/" + old), new byte[] {1});
+        forget.invoke(null, made.toFile());
+        List<String> pnk = GenericProfile.envLines(c, "title", made.toFile());
+        assert file(pnk.get(2)).equals(made.resolve("kit/pairs.bin")) && !Arrays.equals(Files.readAllBytes(made.resolve("kit/pairs.bin")), pairs) : "the kit's pairs: " + pnk;
+        assert Files.exists(made.resolve("kit/manifest.bin")) && made.resolve("kit").toFile().list().length == 2 : "only the two lists stay";
+        dev.peanuts.build.PnkStore.recordBuilt(made.toFile(), "none");
+        forget.invoke(null, made.toFile());
+        assert !Files.exists(made.resolve("kit")) : "a build without a .pnk kit keeps nothing";
         BuildConfig.NX_GENERIC_HOST = false;
         assert GenericProfile.envLines(c, "title", pack.toFile()).isEmpty();
     }
