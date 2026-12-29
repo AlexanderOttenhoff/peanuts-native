@@ -816,6 +816,14 @@
 - **Check:** `packer/tests/test_android_frontend.py` (`FrontendPlayableShaders`), `tests/test_frontend_folder.py`, `tests/test_mod_play_gate.py`, `tests/test_swap_screens.py`, `packer/tests/test_android_adbcontrol.py`. Not run on a device.
 - **Found on:** Bayonetta 3 (`01004A4010FEA000`) launched from Cocoon 3.13 on Peanuts Native 0.2.0 with a pack built on 0.1.11 (GitHub issue #2695). Applies to every game launched from a frontend or home-screen shortcut.
 
+### A game whose .pnk kit has a cheat file stops at "Finishing up": "cheats ... no such file" (Android)
+
+- **Symptom:** the build ends with "Finishing up stopped" and `gen_runtime_profile.py profile-modules failed (exit 1)`; `rewrite_profile.log` in the pack says `<title ID>: cheats cheats/<build>.txt: no such file`. Every try ends the same.
+- **Cause:** `PnkStore.placeForPack` copied only the `.tsv` files of a kit's profile into the game's folder. The kit's game.tsv came with its `cheats` row, the `.txt` file that row names did not.
+- **Fix:** every kit (`PnkStore.copyCheats`): the files the `cheats` rows of a signed kit name are copied too. An unsigned kit's are not: its rows must be the app's own, and so are their files.
+- **Check:** `PnkImporterJvmTest` through `tests/test_pnk_importer.py`.
+- **Found on:** FINAL FANTASY VI (Pixel Remaster), kit 1.0.0.
+
 ### A game only a .pnk kit adds could not be built again after an app update (Android)
 
 - **Symptom:** (Android) building an already built game again stops within seconds at "Converting the game's code" with "This app version is missing a file it needs for this game. Install the app again, then tap Retry." The build log ends with `No generic host profile at assets/profiles/<title ID>.profile.bin`. Retry and installing the app again do not help.

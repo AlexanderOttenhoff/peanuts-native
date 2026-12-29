@@ -772,7 +772,7 @@ public final class PnkStore {
     }
 
     /**
-     * Places an installed `.pnk` kit over `<repo>/games/<TITLE_ID>/` for the packer: its profile's game.tsv and other tables, the tables of its one shader set
+     * Places an installed `.pnk` kit over `<repo>/games/<TITLE_ID>/` for the packer: its profile's game.tsv, other tables and cheat files, the tables of its one shader set
      * (`shaders/<set>/`) and its seeds, at their paths in the game's folder. The game's folder as the APK (or its build kit) had it is kept beside, as
      * `<TITLE_ID>.pnk-base`, and every placing starts from it, so a kit update that drops a file drops it here too, and unplace puts it back when the kit goes.
      * destFresh: the game's folder was just written from the APK's build kit (Kits.place), so it is the new base. No code: a kit with a `.py` file is refused,
@@ -884,6 +884,7 @@ public final class PnkStore {
             }
             copyNamed(kit, new File(kit, "seeds"), tmp, SEEDS);
             copyModule(kit, new File(kit, "profile"), tmp, true);
+            if (meta.tierLevel < 2 && srcGameTsv != null) copyCheats(kit, srcGameTsv, tmp);   // an unsigned kit's cheats rows are the base's, and so are their files
 
             if (dest.exists()) {
                 moveReplacing(dest, backup);
@@ -1787,6 +1788,24 @@ public final class PnkStore {
             File target = confinedChild(tmpDest, rel);
             Files.createDirectories(target.getParentFile().toPath());
             Files.copy(child.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /**
+     * Copies the cheat files the kit's game.tsv names (cheats rows) into the game's folder: `.txt` files copyModule leaves out, without which games/game.py
+     * refuses the profile ("no such file"). A signed kit's only. The name rule is game.py's: the main build ID's first 16 hex digits, upper case, + .txt
+     */
+    private static void copyCheats(File kitRoot, File gameTsv, File tmpDest) throws IOException {
+        File profile = new File(kitRoot, "profile");
+        for (String row : codeRows(Files.readAllBytes(gameTsv.toPath())).getOrDefault("cheats", Collections.emptyList())) {
+            String[] cells = row.split("\t", -1);
+            String rel = cells.length > 1 ? cells[1] : "";
+            if (!rel.substring(rel.lastIndexOf('/') + 1).matches("[0-9A-F]{16}\\.txt")) continue;   // game.py names the bad row
+            File src = confinedChild(profile, rel);
+            if (!isReadableInside(profile, src)) throw new IOException("The .pnk kit names the cheat file " + rel + " but does not hold it");
+            File target = confinedChild(tmpDest, rel);
+            Files.createDirectories(target.getParentFile().toPath());
+            Files.copy(src.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

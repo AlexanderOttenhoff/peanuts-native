@@ -986,6 +986,36 @@ public final class PnkImporterJvmTest {
         check("two".equals(PnkStore.goBack(pnkRoot, idC).version) && "one".equals(PnkStore.previous(pnkRoot, idC).version), "and forward again");
         check(PnkStore.remove(pnkRoot, idC) && !new File(pnkRoot, idC + ".prev").exists(), "removing the kit takes the one before it too");
 
+        // The cheat files a signed kit's game.tsv names reach the game's folder; other .txt files do not, and an unsigned kit never brings its own
+        String idCh = "0100EEEE0000E000", cheatRel = "cheats/1111111111111111.txt";
+        File kdCh = PnkStore.kitDir(pnkRoot, idCh), folderCh = new File(packRepo, "games/" + idCh);
+        String cheatTsv = "title_id\t" + idCh + "\ncheats\t" + cheatRel + "\n";
+        writeFile(kdCh, "profile/game.tsv", cheatTsv);
+        writeFile(kdCh, "profile/" + cheatRel, "[kit]\n");
+        writeFile(kdCh, "profile/cheats/2222222222222222.txt", "[not named]\n");
+        writeFile(kdCh, "profile/notes.txt", "n\n");
+        String metaCh = "{\"title_id\":\"" + idCh + "\",\"id\":\"peanuts/ch\",\"version\":\"1.0.0\",\"content_sha256\":\"" + sha + "\",";
+        writeFile(kdCh, ".installed.json", metaCh + "\"tier\":\"official\",\"tier_level\":0}");
+        PnkStore.placeForPack(pnkRoot, packRepo, idCh, true);
+        check(new File(folderCh, cheatRel).isFile() && Files.readString(new File(folderCh, cheatRel).toPath(), StandardCharsets.UTF_8).equals("[kit]\n"), "a signed kit's cheat file is placed");
+        check(!new File(folderCh, "cheats/2222222222222222.txt").exists() && !new File(folderCh, "notes.txt").exists(), "a .txt file no cheats row names is not");
+        Files.delete(new File(kdCh, "profile/" + cheatRel).toPath());
+        boolean cheatMissing = false;
+        try { PnkStore.placeForPack(pnkRoot, packRepo, idCh, true); } catch (IOException expected) { cheatMissing = expected.getMessage().contains(cheatRel); }
+        check(cheatMissing, "a cheats row without its file is refused by name");
+        writeFile(kdCh, "profile/game.tsv", "title_id\t" + idCh + "\ncheats\t../../../1111111111111111.txt\n");
+        boolean cheatOutside = false;
+        try { PnkStore.placeForPack(pnkRoot, packRepo, idCh, true); } catch (IOException expected) { cheatOutside = true; }
+        check(cheatOutside, "a cheats row that leaves the profile is refused");
+        PnkStore.deleteQuietly(folderCh);
+        writeFile(folderCh, "game.tsv", cheatTsv);
+        writeFile(folderCh, cheatRel, "[app]\n");
+        writeFile(kdCh, "profile/game.tsv", cheatTsv);
+        writeFile(kdCh, "profile/" + cheatRel, "[swapped]\n");
+        writeFile(kdCh, ".installed.json", metaCh + "\"tier\":\"local_unsigned\",\"tier_level\":2}");
+        PnkStore.placeForPack(pnkRoot, packRepo, idCh, true);
+        check(Files.readString(new File(folderCh, cheatRel).toPath(), StandardCharsets.UTF_8).equals("[app]\n"), "an unsigned kit with the app's cheats row keeps the app's file");
+
         // A game.tsv or patches.tsv outside the profile's top never reaches the game's folder: shaders/<set>/ and seeds/ place only their known names
         PnkStore.deleteQuietly(PnkStore.kitDir(pnkRoot, idB));
         Files.createDirectories(kitGameB.getParentFile().toPath());
